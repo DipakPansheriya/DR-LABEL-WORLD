@@ -1,0 +1,15 @@
+{
+  "projects": {
+    "default": "dr-label-world"
+  },
+  "targets": {
+    "dr-label-world": {
+      "hosting": {
+        "production": [
+          "drlabelworld"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}
