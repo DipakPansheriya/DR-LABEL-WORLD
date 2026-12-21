@@ -1,0 +1,362 @@
+<h2 mat-dialog-title class="dialog-title-bar">
+  <span class="dialog-title-left">
+    <i-tabler name="clipboard-list" class="icon-22 title-icon"></i-tabler>
+    <span class="f-w-700">{{action}} Chalan</span>
+  </span>
+  <button mat-icon-button (click)="closeDialog()" class="close-btn">
+    <i-tabler name="x" class="icon-18"></i-tabler>
+  </button>
+</h2>
+
+<mat-dialog-content class="mat-typography custom-dialog-content" *ngIf="action !== 'Delete'; else elseTemplate">
+  <form [formGroup]="orderForm" class="dialog-form" (keydown.enter)="$event.preventDefault()">
+
+    <!-- ── Section 1: Party & Order Details ──────────────────── -->
+    <div class="section-card m-b-16">
+      <div class="section-header">
+        <i-tabler name="users" class="icon-18 section-icon"></i-tabler>
+        <span class="section-title">Party & Order Details</span>
+      </div>
+      <div class="section-body">
+        <div class="row align-items-center">
+
+          <!-- Party Name -->
+          <div class="col-md-4 col-sm-12">
+            <mat-form-field appearance="outline" class="w-100 hide-hint" [hideRequiredMarker]="true">
+              <mat-label>Party Name <span class="req">*</span></mat-label>
+              <mat-select formControlName="party" (selectionChange)="partyChange($event)"
+                [disableOptionCentering]="true" placeholder="Select Party">
+                <div class="p-x-12 p-y-8">
+                  <mat-form-field appearance="outline" class="w-100 hide-hint compact-field">
+                    <input type="text" placeholder="Search Party..." matInput [(ngModel)]="searchTerm"
+                      (ngModelChange)="filterPartyList()" (click)="$event.stopPropagation()" autocomplete="off"
+                      [ngModelOptions]="{ standalone: true }" />
+                    <mat-icon matSuffix><i-tabler name="search" class="icon-16"></i-tabler></mat-icon>
+                  </mat-form-field>
+                </div>
+                <ng-container *ngIf="filteredPartyList.length > 0; else noRecords">
+                  <mat-option [value]="item?.id" *ngFor="let item of filteredPartyList">{{ item?.firstName
+                    }}</mat-option>
+                </ng-container>
+                <ng-template #noRecords>
+                  <mat-option disabled>No records found</mat-option>
+                </ng-template>
+              </mat-select>
+              <mat-hint *ngIf="orderForm.get('party')?.hasError('required') && orderForm.get('party')?.touched"
+                class="error-color">Party is required</mat-hint>
+            </mat-form-field>
+          </div>
+
+          <!-- P-Order -->
+          <div class="col-md-3 col-sm-6">
+            <mat-form-field appearance="outline" class="w-100 hide-hint" [hideRequiredMarker]="true">
+              <mat-label>P-Order <span class="req">*</span></mat-label>
+              <input type="number" matInput required formControlName="partyOrder" placeholder="Enter P-Order">
+              <mat-hint
+                *ngIf="orderForm.get('partyOrder')?.hasError('required') && orderForm.get('partyOrder')?.touched"
+                class="error-color">Order is required</mat-hint>
+            </mat-form-field>
+          </div>
+
+          <!-- Order Date -->
+          <div class="col-md-3 col-sm-6">
+            <mat-form-field appearance="outline" class="w-100 hide-hint" [hideRequiredMarker]="true">
+              <mat-label>Order Date <span class="req">*</span></mat-label>
+              <input matInput [matDatepicker]="orderDate" formControlName="orderDate" placeholder="DD/MM/YYYY">
+              <mat-datepicker-toggle matSuffix [for]="orderDate"></mat-datepicker-toggle>
+              <mat-datepicker #orderDate></mat-datepicker>
+              <mat-hint *ngIf="orderForm.get('orderDate')?.hasError('required') && orderForm.get('orderDate')?.touched"
+                class="error-color">Date is required</mat-hint>
+            </mat-form-field>
+          </div>
+
+          <!-- Chalan Type Toggle (User-editable — independent from party registration) -->
+          <div class="col-md-2 col-sm-12" *ngIf="orderForm.get('party')?.value">
+            <div class="gst-toggle-container addbutton">
+              <mat-button-toggle-group formControlName="isGst" class="chalan-type-toggle-group">
+                <mat-button-toggle [value]="false" class="non-gst-toggle">
+                  <i-tabler name="x" class="icon-14"></i-tabler> Non-GST
+                </mat-button-toggle>
+                <mat-button-toggle [value]="true" class="gst-toggle">
+                  <i-tabler name="check" class="icon-14"></i-tabler> GST
+                </mat-button-toggle>
+              </mat-button-toggle-group>
+            </div>
+          </div>
+
+          <!-- Firm Selector (shown when multiple firms exist) -->
+          <div class="col-md-4 col-sm-6 m-t-12" *ngIf="firmList.length > 1">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Firm</mat-label>
+              <mat-select formControlName="firmId" placeholder="Select Firm">
+                <mat-option [value]="f.id" *ngFor="let f of firmList">{{ f.header }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <!-- PO Number (Optional) -->
+          <div class="col-md-4 col-sm-6 m-t-12">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>PO Number</mat-label>
+              <input type="text" matInput formControlName="poNumber" placeholder="Enter PO Number">
+            </mat-form-field>
+          </div>
+
+          <!-- PO Date (Optional) -->
+          <div class="col-md-4 col-sm-6 m-t-12">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>PO Date</mat-label>
+              <input matInput [matDatepicker]="poDatePicker" formControlName="poDate" placeholder="DD/MM/YYYY">
+              <mat-datepicker-toggle matSuffix [for]="poDatePicker"></mat-datepicker-toggle>
+              <mat-datepicker #poDatePicker></mat-datepicker>
+            </mat-form-field>
+          </div>
+
+        </div>
+
+        <!-- Selected Party Banner with GST registration hint -->
+        <div class="selected-party-banner m-t-16 p-12 rounded" *ngIf="showseletedPartyData">
+          <div class="d-flex align-items-center justify-content-between m-b-4">
+            <div class="d-flex align-items-center text-primary f-w-600 f-s-13">
+              <i-tabler name="info-circle" class="icon-16 m-r-6 d-flex"></i-tabler>Selected Party Details:
+            </div>
+            <span class="party-gst-hint-badge" [ngClass]="partyGstTypeLabel === 'GST Registered Party' ? 'hint-gst' : 'hint-nongst'">
+              <i-tabler [name]="partyGstTypeLabel === 'GST Registered Party' ? 'receipt-tax' : 'receipt-off'" class="icon-12 m-r-4"></i-tabler>
+              {{ partyGstTypeLabel }}
+            </span>
+          </div>
+          <div class="f-s-12 text-muted">
+            <strong>Name:</strong> {{showseletedPartyData?.firstName}} {{showseletedPartyData?.lastName}} &bull;
+            <strong>Address:</strong> {{showseletedPartyData?.partyAddress || 'N/A'}} &bull;
+            <strong>Mobile:</strong> {{showseletedPartyData?.partyMobile || 'N/A'}}
+            <span *ngIf="showseletedPartyData?.gstNumber"> &bull; <strong>GSTIN:</strong>
+              {{showseletedPartyData?.gstNumber}}</span>
+          </div>
+          <div class="f-s-11 text-muted m-t-6" style="font-style: italic; opacity: 0.75;">
+            ℹ️ Chalan type can be changed above regardless of party registration. GST Party can have Non-GST Chalan and vice versa.
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── Section 2: Add Product Item ───────────────────────── -->
+    <div class="section-card m-b-16">
+      <div class="section-header">
+        <i-tabler name="shopping-cart-plus" class="icon-18 section-icon"></i-tabler>
+        <span class="section-title">{{ editingProductIndex !== null ? 'Edit Product Item' : 'Add Product Item' }}</span>
+      </div>
+      <div class="section-body">
+        <div class="row align-items-center product-entry-row">
+
+          <!-- Product Select -->
+          <div class="col-lg-3 col-md-4 col-sm-12">
+            <mat-form-field appearance="outline" class="w-100 hide-hint" [hideRequiredMarker]="true">
+              <mat-label>Select Product <span class="req">*</span></mat-label>
+              <mat-select [(ngModel)]="entryProduct" [ngModelOptions]="{standalone: true}"
+                (selectionChange)="onEntryProductChange($event)" #productDropdown [disableOptionCentering]="true">
+                <div class="p-x-12 p-y-8">
+                  <mat-form-field appearance="outline" class="w-100 hide-hint compact-field">
+                    <input type="text" placeholder="Search Product..." matInput [(ngModel)]="searchByproduct"
+                      (ngModelChange)="filterProductList()" (click)="$event.stopPropagation()" autocomplete="off"
+                      [ngModelOptions]="{ standalone: true }" />
+                    <mat-icon matSuffix><i-tabler name="search" class="icon-16"></i-tabler></mat-icon>
+                  </mat-form-field>
+                </div>
+                <ng-container *ngIf="filteredProductList.length > 0; else noProductRecords">
+                  <mat-option [value]="item" *ngFor="let item of filteredProductList">{{ item.productName
+                    }}</mat-option>
+                </ng-container>
+                <ng-template #noProductRecords>
+                  <mat-option disabled>No records found</mat-option>
+                </ng-template>
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <!-- HSN/SAC -->
+          <div class="col-lg-2 col-md-2 col-sm-6">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>HSN/SAC</mat-label>
+              <input type="text" matInput [(ngModel)]="entryHsn" [ngModelOptions]="{standalone: true}"
+                placeholder="Enter HSN/SAC" onkeypress="return event.charCode >= 48 && event.charCode <= 57">
+            </mat-form-field>
+          </div>
+
+          <!-- Quantity -->
+          <div class="col-lg-2 col-md-2 col-sm-6">
+            <mat-form-field appearance="outline" class="w-100 hide-hint" [hideRequiredMarker]="true">
+              <mat-label>Quantity <span class="req">*</span></mat-label>
+              <input type="number" matInput [(ngModel)]="entryQuantity" [ngModelOptions]="{standalone: true}"
+                #quantityInput placeholder="Enter Quantity" min="0"
+                (keydown.enter)="focusPriceOrAdd(); $event.preventDefault()">
+            </mat-form-field>
+          </div>
+
+          <!-- Price -->
+          <div class="col-lg-2 col-md-2 col-sm-6">
+            <mat-form-field appearance="outline" class="w-100 hide-hint" [hideRequiredMarker]="true">
+              <mat-label>Price <span class="req">*</span></mat-label>
+              <input type="number" matInput [(ngModel)]="entryPrice" [ngModelOptions]="{standalone: true}" #priceInput
+                placeholder="Enter Price" min="0" (keydown.enter)="addOrUpdateProduct(); $event.preventDefault()">
+            </mat-form-field>
+          </div>
+
+          <!-- Amount (Readonly) -->
+          <div class="col-lg-2 col-md-2 col-sm-6">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Amount</mat-label>
+              <input type="text" matInput readonly [value]="((entryQuantity || 0) * (entryPrice || 0)) | amount"
+                placeholder="0.00">
+            </mat-form-field>
+          </div>
+
+          <!-- Add / Update Button -->
+          <div class="col-lg-1 col-md-12 text-center addbutton">
+            <button type="button" mat-flat-button color="primary" class="add-btn w-100"
+              [disabled]="!entryProduct || !entryQuantity || !entryPrice" (click)="addOrUpdateProduct()">
+              <i-tabler [name]="editingProductIndex !== null ? 'check' : 'plus'" class="icon-16"></i-tabler>
+              {{ editingProductIndex !== null ? 'Update' : 'Add' }}
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Section 3: Product Table + Billing Summary ────────── -->
+    <div class="row split-row">
+
+      <!-- Left: Products Table -->
+      <div class="col-lg-8 col-md-12 p-0 p-r-lg-10">
+        <div class="table-card">
+          <div class="table-container" style="max-height: 280px; overflow-y: auto;">
+            <table mat-table [dataSource]="productsTableDataSource" class="w-100 sticky-table">
+
+              <ng-container matColumnDef="srNo">
+                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-13">Sr No</th>
+                <td mat-cell *matCellDef="let element; let i = index" class="f-s-13">{{ i + 1 }}</td>
+              </ng-container>
+
+              <ng-container matColumnDef="productName">
+                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-13">Product Name</th>
+                <td mat-cell *matCellDef="let element" class="f-s-13 f-w-500">{{ element.productName }}</td>
+              </ng-container>
+
+              <ng-container matColumnDef="hsnSac">
+                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-13">HSN/SAC</th>
+                <td mat-cell *matCellDef="let element" class="f-s-13">{{ element.hsnSac || '-' }}</td>
+              </ng-container>
+
+              <ng-container matColumnDef="productQuantity">
+                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-13 text-center">Qty</th>
+                <td mat-cell *matCellDef="let element" class="f-s-13 text-center">{{ element.productQuantity }}</td>
+              </ng-container>
+
+              <ng-container matColumnDef="productPrice">
+                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-13 text-right">Price</th>
+                <td mat-cell *matCellDef="let element" class="f-s-13 text-right">{{ element.productPrice | amount }}
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="amount">
+                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-13 text-right">Amount</th>
+                <td mat-cell *matCellDef="let element" class="f-s-13 text-right f-w-600">{{ (element.productQuantity *
+                  element.productPrice) | amount }}</td>
+              </ng-container>
+
+              <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef class="f-w-600 f-s-13 text-center" style="width: 90px;">Actions
+                </th>
+                <td mat-cell *matCellDef="let element; let i = index" class="text-center">
+                  <button type="button" mat-icon-button (click)="editProductRow(i)"
+                    class="small-action-btn edit-action-btn">
+                    <i-tabler name="edit" class="icon-16"></i-tabler>
+                  </button>
+                  <button type="button" mat-icon-button (click)="deleteProductRow(i)"
+                    class="small-action-btn delete-action-btn">
+                    <i-tabler name="trash" class="icon-16"></i-tabler>
+                  </button>
+                </td>
+              </ng-container>
+
+              <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true" class="table-header-row"></tr>
+              <tr mat-row *matRowDef="let row; columns: displayedColumns" class="table-data-row"></tr>
+              <tr class="mat-row" *matNoDataRow>
+                <td class="mat-cell empty-state-cell" [attr.colspan]="displayedColumns.length">
+                  <div class="empty-state">
+                    <div class="empty-state-icon">
+                      <i-tabler name="inbox" class="icon-40"></i-tabler>
+                    </div>
+                    <div class="empty-state-text">No products added yet.</div>
+                    <div class="empty-state-sub">Use the form above to add items.</div>
+                  </div>
+                </td>
+              </tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Billing Summary -->
+      <div class="col-lg-4 col-md-12 p-0 p-l-lg-10">
+        <div class="billing-card">
+          <div class="billing-header">
+            <i-tabler name="receipt-2" class="icon-18 section-icon"></i-tabler>
+            <span class="section-title">Billing Summary</span>
+          </div>
+          <div class="billing-body">
+
+            <div class="billing-row">
+              <span class="billing-label">Product Total</span>
+              <span class="billing-value">{{ getProductTotal() | amount }}</span>
+            </div>
+
+            <div class="billing-divider"></div>
+
+            <div class="grand-total-row">
+              <span class="grand-total-label">Grand Total</span>
+              <span class="grand-total-value">{{ grandTotal | amount }}</span>
+            </div>
+
+            <div class="billing-footer-note">All amounts are in ₹ (INR)</div>
+
+          </div>
+        </div>
+
+        <div class="section-card m-t-16">
+          <div class="section-body p-t-12">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Important Note</mat-label>
+              <textarea matInput rows="3" formControlName="importantNote" placeholder="Enter important note here..."></textarea>
+            </mat-form-field>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </form>
+</mat-dialog-content>
+
+<!-- Footer Actions -->
+<mat-dialog-actions class="dialog-footer" *ngIf="action !== 'Delete'">
+  <button mat-stroked-button (click)="closeDialog()" class="cancel-btn">Cancel</button>
+  <button mat-flat-button color="primary" class="save-btn"
+    [disabled]="orderForm.invalid || getProductsFormArry().length === 0" (click)="doAction()">
+    <i-tabler name="device-floppy" class="icon-18 m-r-6"></i-tabler>
+    Save Chalan
+  </button>
+</mat-dialog-actions>
+
+<ng-template #elseTemplate>
+  <div class="p-x-24 p-y-16">
+    <p class="f-s-15">Are you sure you want to delete chalan <span class="f-w-600 text-danger">{{local_data.chalanNo ||
+        local_data.partyOrder}}</span>?</p>
+  </div>
+  <mat-divider></mat-divider>
+  <mat-dialog-actions class="p-16 justify-content-end">
+    <button mat-stroked-button color="primary" (click)="closeDialog()" class="m-r-8">Cancel</button>
+    <button mat-flat-button color="warn" (click)="doAction()">Yes, Delete</button>
+  </mat-dialog-actions>
+</ng-template>

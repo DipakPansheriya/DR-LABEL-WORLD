@@ -1,0 +1,45 @@
+<div class="expired-container d-flex align-items-center justify-content-center">
+  <mat-card class="cardWithShadow p-24" style="max-width: 485px; width: 100%;">
+    <mat-card-content class="text-center">
+      <div class="expired-icon m-b-16 text-error">
+        <i-tabler name="alert-circle" style="width: 72px; height: 72px;"></i-tabler>
+      </div>
+
+      <h1 class="f-s-24 f-w-700 m-b-8">Subscription Expired</h1>
+      <p class="text-muted f-s-14 m-b-24">
+        Your subscription expired on {{ expiryDate | date:'dd-MMM-yyyy hh:mm a' }}. Please contact the administrator or renew your plan to continue using the
+        application.
+      </p>
+
+      <div class="subscription-details text-left bg-light-error p-16 rounded m-b-24" style="border-radius: 8px;">
+        <div class="d-flex justify-content-between m-b-10">
+          <span class="text-muted">Company Name:</span>
+          <span class="f-w-600 text-dark">{{ companyName }}</span>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">Expiry Date & Time:</span>
+          <span class="f-w-600 text-error">{{ expiryDate | date:'dd-MMM-yyyy hh:mm a' }}</span>
+        </div>
+      </div>
+
+      <div class="contact-info text-left p-16 border rounded m-b-24"
+        style="border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.12);">
+        <h3 class="f-s-14 f-w-600 m-b-8">Support Contact Information:</h3>
+        <p class="f-s-13 text-muted m-0">Email: dkpanseriya61@gmail.com</p>
+        <p class="f-s-13 text-muted m-0">Phone: +91 9898567400</p>
+      </div>
+
+      <div class="d-flex flex-column" style="gap: 12px;">
+        <button mat-flat-button color="primary" class="w-100 p-y-12" (click)="renewSubscription()">
+          Renew Subscription
+        </button>
+        <button mat-stroked-button color="accent" class="w-100 p-y-12" (click)="contactSupport()">
+          Contact Support
+        </button>
+        <button mat-button color="warn" class="w-100 m-t-8" (click)="logout()">
+          Logout / Switch Account
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>

@@ -1,0 +1,71 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Helper function to check if the user is the owner of the data
+    function isOwner(companyId) {
+      return isAuthenticated() && request.auth.uid == companyId;
+    }
+    
+    // Helper function to check if the user is a super admin / owner
+    function isOwnerAccount() {
+      let requesterDoc = get(/databases/$(database)/documents/CompanyList/$(request.auth.uid));
+      return requesterDoc != null && 
+             (requesterDoc.data.role == 'owner' || requesterDoc.data.role == 'admin' || requesterDoc.data.isAdmin == true);
+    }
+    
+    // Helper function to check if the user's subscription is active
+    function isSubscriptionActive(companyId) {
+      let userDoc = get(/databases/$(database)/documents/CompanyList/$(companyId));
+      return userDoc != null && 
+             (userDoc.data.role == 'owner' || userDoc.data.role == 'admin' || userDoc.data.isAdmin == true ||
+              (userDoc.data.subscriptionStatus == 'active' && 
+               userDoc.data.subscriptionEndDate > request.time));
+    }
+    
+    match /CompanyList/{companyId} {
+      // Allow user to read their own document, or owner to read all
+      allow read: if isAuthenticated() && (request.auth.uid == companyId || isOwnerAccount());
+      
+      // Allow users to create their own document
+      allow create: if isAuthenticated() && request.auth.uid == companyId;
+      
+      // Allow update:
+      allow update: if isAuthenticated() && (
+        isOwnerAccount() ||
+        (request.auth.uid == companyId && 
+         // User cannot update role or isAdmin
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'isAdmin']) &&
+         // User cannot update subscription fields if they already exist in database
+         (!(resource.data.keys().hasAny(['subscriptionStatus'])) || 
+          !request.resource.data.diff(resource.data).affectedKeys()
+             .hasAny(['subscriptionStartDate', 'subscriptionEndDate', 'subscriptionStatus', 'planName', 'planDurationMonths'])))
+      );
+      
+      allow delete: if isAuthenticated() && isOwnerAccount();
+      
+      // Subcollections of CompanyList (FirmList, PartyList, ProductList, OrderList, ChalanList)
+      match /{document=**} {
+        allow read, write: if isAuthenticated() && 
+                            ((isOwner(companyId) && isSubscriptionActive(companyId)) || 
+                             isOwnerAccount());
+      }
+    }
+
+    // Allow read/write to subscriptionPayments only for authenticated owners/admins
+    match /subscriptionPayments/{paymentId} {
+      allow read, write: if isAuthenticated() && isOwnerAccount();
+    }
+
+    // Default deny for anything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

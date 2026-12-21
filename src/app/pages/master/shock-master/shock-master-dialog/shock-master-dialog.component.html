@@ -1,0 +1,87 @@
+<h2 mat-dialog-title class="m-b-24 b-b-1 p-b-20">{{action}} Shock</h2>
+<mat-dialog-content class="mat-typography" style="max-width: 750px" *ngIf="action !== 'Delete'; else elseTemplate">
+  <form [formGroup]="shockForm">
+    <div class="row">
+      <div class="col-12 col-sm-12 col-md-4">
+            <mat-form-field appearance="outline" class="w-100 m-t-10">
+              <mat-label>Product List</mat-label>
+              <mat-select 
+                #dropdown 
+                formControlName="productName" 
+                placeholder="Select Product">
+                
+                <!-- Search Input -->
+                <mat-form-field class="w-100 m-t-10">
+                  <input
+                    type="text"
+                    placeholder="Search Product Name..."
+                    matInput
+                    [(ngModel)]="searchByproduct"
+                    (ngModelChange)="filterProductList()"
+                    (click)="$event.stopPropagation()"
+                    autocomplete="off"
+                    [ngModelOptions]="{ standalone: true }"
+                  />
+                </mat-form-field>
+            
+                <!-- Filtered Options -->
+                <ng-container *ngIf="filteredProductList.length > 0; else noProductRecords">
+                  <mat-option [value]="item" *ngFor="let item of filteredProductList">
+                    {{ item.productName }}
+                  </mat-option>
+                </ng-container>
+            
+                <!-- No Records Found Message -->
+                <ng-template #noProductRecords>
+                  <mat-option disabled>
+                    No records found
+                  </mat-option>
+                </ng-template>
+              </mat-select>
+            
+            </mat-form-field>
+            <mat-hint *ngIf="shockForm.get('productName')?.hasError('required') && shockForm.get('productName')?.touched"
+              class="error-message error-color">
+              Product Name is required
+            </mat-hint>
+          
+            <mat-hint *ngIf="shockForm.get('productName')?.hasError('pattern') && shockForm.get('productName')?.touched"
+              class="error-message error-color">
+              Please enter a valid product name
+            </mat-hint>
+      </div>
+      <div class="col-12 col-sm-12 col-md-4">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+            <mat-label>Select Shock Date</mat-label>
+            <input matInput [matDatepicker]="orderDate" formControlName="shockDate" placeholder="Shock date">
+            <mat-datepicker-toggle matSuffix [for]="orderDate"></mat-datepicker-toggle>
+            <mat-datepicker #orderDate></mat-datepicker>
+            <mat-hint *ngIf="shockForm.get('shockDate')?.hasError('required') && shockForm.get('shockDate')?.touched"
+              class="error-message error-color">
+              Shock date is required
+            </mat-hint>
+          </mat-form-field>
+      </div>
+      <div class="col-12 col-sm-12 col-md-4">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+            <mat-label>Total Shock</mat-label>
+            <input type="text" matInput required formControlName="totalShock" placeholder="Enter Des">
+          </mat-form-field>
+      </div>
+    </div>
+  </form>
+</mat-dialog-content>
+<mat-divider></mat-divider>
+<mat-dialog-actions class="p-24 justify-content-end">
+  <button mat-stroked-button color="warn" mat-dialog-close>Cancel</button>
+  <button mat-flat-button [mat-dialog-close]="true" [disabled]="action !== 'Delete' && shockForm.invalid"
+    color="primary" (click)="doAction();">
+    {{action}}
+  </button>
+</mat-dialog-actions>
+<ng-template #elseTemplate>
+  <div class="p-x-24">
+    <p>Sure to delete <span class="f-w-600">{{local_data.Name}}</span> ?</p>
+  </div>
+  <mat-divider></mat-divider>
+</ng-template>

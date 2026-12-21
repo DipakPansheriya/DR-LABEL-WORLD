@@ -1,0 +1,374 @@
+<h2 mat-dialog-title class="dialog-title-bar">
+  <span class="dialog-title-left">
+    <i-tabler name="file-description" class="icon-22 title-icon"></i-tabler>
+    <span class="f-w-700">{{ action }} Quotation</span>
+  </span>
+  <button mat-icon-button (click)="closeDialog()" class="close-btn">
+    <i-tabler name="x" class="icon-18"></i-tabler>
+  </button>
+</h2>
+
+<mat-dialog-content
+  class="mat-typography custom-dialog-content"
+  *ngIf="action !== 'Delete'; else deleteTemplate"
+>
+  <form [formGroup]="quotationForm" class="dialog-form" (keydown.enter)="$event.preventDefault()">
+    <!-- Section 1: Customer & Quotation Details -->
+    <div class="section-card m-b-16">
+      <div class="section-header">
+        <i-tabler name="users" class="icon-18 section-icon"></i-tabler>
+        <span class="section-title">Customer &amp; Quotation Details</span>
+      </div>
+      <div class="section-body">
+        <div class="row align-items-center">
+          <div class="col-md-5 col-sm-12">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Customer / Party <span class="req">*</span></mat-label>
+              <mat-select
+                formControlName="partyId"
+                (selectionChange)="onPartyChange($event)"
+                [disableOptionCentering]="true"
+                placeholder="Select Customer"
+              >
+                <div class="p-x-12 p-y-8">
+                  <mat-form-field appearance="outline" class="w-100 hide-hint compact-field">
+                    <input
+                      type="text"
+                      placeholder="Search Customer..."
+                      matInput
+                      [(ngModel)]="searchPartyTerm"
+                      (ngModelChange)="filterPartyList()"
+                      (click)="$event.stopPropagation()"
+                      autocomplete="off"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                    <mat-icon matSuffix><i-tabler name="search" class="icon-16"></i-tabler></mat-icon>
+                  </mat-form-field>
+                </div>
+                <ng-container *ngIf="filteredPartyList.length > 0; else noParties">
+                  <mat-option [value]="item.id" *ngFor="let item of filteredPartyList">
+                    {{ item.firstName }}
+                  </mat-option>
+                </ng-container>
+                <ng-template #noParties>
+                  <mat-option disabled>No customers found</mat-option>
+                </ng-template>
+              </mat-select>
+              <mat-hint
+                *ngIf="quotationForm.get('partyId')?.hasError('required') && quotationForm.get('partyId')?.touched"
+                class="error-color"
+              >
+                Customer is required
+              </mat-hint>
+            </mat-form-field>
+          </div>
+
+          <div class="col-md-3 col-sm-6">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Quotation No <span class="req">*</span></mat-label>
+              <input
+                type="text"
+                matInput
+                required
+                formControlName="quotationNo"
+                placeholder="e.g. QUO-0001"
+              />
+              <mat-hint
+                *ngIf="quotationForm.get('quotationNo')?.hasError('required') && quotationForm.get('quotationNo')?.touched"
+                class="error-color"
+              >
+                Quotation Number is required
+              </mat-hint>
+            </mat-form-field>
+          </div>
+
+          <div class="col-md-3 col-sm-6">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Quotation Date <span class="req">*</span></mat-label>
+              <input
+                matInput
+                [matDatepicker]="quotationDatePicker"
+                formControlName="quotationDate"
+                placeholder="DD/MM/YYYY"
+              />
+              <mat-datepicker-toggle matSuffix [for]="quotationDatePicker"></mat-datepicker-toggle>
+              <mat-datepicker #quotationDatePicker></mat-datepicker>
+              <mat-hint
+                *ngIf="quotationForm.get('quotationDate')?.hasError('required') && quotationForm.get('quotationDate')?.touched"
+                class="error-color"
+              >
+                Quotation Date is required
+              </mat-hint>
+            </mat-form-field>
+          </div>
+
+          <div class="col-12 m-t-12" *ngIf="firmList.length > 1">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Firm</mat-label>
+              <mat-select formControlName="firmId" placeholder="Select Firm">
+                <mat-option [value]="f.id" *ngFor="let f of firmList">{{ f.header }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <div class="col-md-4 col-sm-12 m-t-12">
+            <mat-button-toggle-group formControlName="isGst" class="w-100">
+              <mat-button-toggle [value]="false" class="w-50">Without GST</mat-button-toggle>
+              <mat-button-toggle [value]="true" class="w-50">GST</mat-button-toggle>
+            </mat-button-toggle-group>
+          </div>
+
+          <div class="col-md-8 col-sm-12 m-t-12">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Remarks (Optional)</mat-label>
+              <input
+                type="text"
+                matInput
+                formControlName="remarks"
+                placeholder="Optional note or validity terms"
+              />
+            </mat-form-field>
+          </div>
+
+          <div class="col-12 m-t-12">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Important Note</mat-label>
+              <textarea
+                matInput
+                rows="3"
+                formControlName="importantNote"
+                placeholder="Enter important note here..."
+              ></textarea>
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!-- Selected Customer Info Banner -->
+        <div class="selected-party-banner m-t-14 p-12 rounded" *ngIf="selectedPartyData">
+          <div class="d-flex align-items-center text-primary f-w-600 f-s-13 m-b-4">
+            <i-tabler name="info-circle" class="icon-16 m-r-6 d-flex"></i-tabler>
+            Selected Customer Details:
+          </div>
+          <div class="f-s-12 text-muted">
+            <strong>Name:</strong> {{ selectedPartyData.firstName }} {{ selectedPartyData.lastName }} &bull;
+            <strong>Address:</strong> {{ selectedPartyData.partyAddress || 'N/A' }} &bull;
+            <strong>Mobile:</strong> {{ selectedPartyData.partyMobile || 'N/A' }}
+            <span *ngIf="selectedPartyData.gstNumber">
+              &bull; <strong>GSTIN:</strong> {{ selectedPartyData.gstNumber }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Add Product Item -->
+    <div class="section-card m-b-16">
+      <div class="section-header">
+        <i-tabler name="shopping-cart-plus" class="icon-18 section-icon"></i-tabler>
+        <span class="section-title">
+          {{ editingProductIndex !== null ? 'Edit Product Item' : 'Add Product Item' }}
+        </span>
+      </div>
+      <div class="section-body">
+        <div class="row align-items-center">
+          <div class="col-md-4 col-sm-12">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Product</mat-label>
+              <mat-select
+                [(ngModel)]="entryProduct"
+                [ngModelOptions]="{ standalone: true }"
+                [compareWith]="compareProducts"
+                (selectionChange)="onEntryProductChange($event)"
+                [disableOptionCentering]="true"
+                placeholder="Select Product"
+              >
+                <div class="p-x-12 p-y-8">
+                  <mat-form-field appearance="outline" class="w-100 hide-hint compact-field">
+                    <input
+                      type="text"
+                      placeholder="Search Product..."
+                      matInput
+                      [(ngModel)]="searchProductTerm"
+                      (ngModelChange)="filterProductList()"
+                      (click)="$event.stopPropagation()"
+                      autocomplete="off"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                  </mat-form-field>
+                </div>
+                <ng-container *ngIf="filteredProductList.length > 0; else noProds">
+                  <mat-option [value]="prod" *ngFor="let prod of filteredProductList">
+                    {{ prod.productName }}
+                  </mat-option>
+                </ng-container>
+                <ng-template #noProds>
+                  <mat-option disabled>No products found</mat-option>
+                </ng-template>
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <div class="col-md-2 col-sm-4">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>HSN/SAC</mat-label>
+              <input
+                type="text"
+                matInput
+                [(ngModel)]="entryHsn"
+                [ngModelOptions]="{ standalone: true }"
+                placeholder="HSN/SAC"
+              />
+            </mat-form-field>
+          </div>
+
+          <div class="col-md-2 col-sm-4">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Quantity</mat-label>
+              <input
+                #quantityInput
+                type="number"
+                matInput
+                min="0"
+                [(ngModel)]="entryQuantity"
+                [ngModelOptions]="{ standalone: true }"
+                (keydown.enter)="focusRateInput()"
+                placeholder="Qty"
+              />
+            </mat-form-field>
+          </div>
+
+          <div class="col-md-2 col-sm-4">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Selling Rate</mat-label>
+              <input
+                #rateInput
+                type="number"
+                matInput
+                min="0"
+                [(ngModel)]="entryRate"
+                [ngModelOptions]="{ standalone: true }"
+                (keydown.enter)="addOrUpdateProduct()"
+                placeholder="Rate"
+              />
+            </mat-form-field>
+          </div>
+
+          <div class="col-md-2 col-sm-12 d-flex justify-content-end">
+            <button
+              type="button"
+              mat-flat-button
+              color="primary"
+              class="w-100"
+              [disabled]="!entryProduct || !entryQuantity || entryQuantity <= 0 || !entryRate || entryRate <= 0"
+              (click)="addOrUpdateProduct()"
+            >
+              {{ editingProductIndex !== null ? 'Update' : 'Add Item' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="f-s-12 text-muted m-t-8" *ngIf="currentLineAmount > 0">
+          Line Amount: <strong>{{ currentLineAmount | amount }}</strong>
+        </div>
+
+        <!-- Added Items Table -->
+        <div class="table-responsive m-t-16" *ngIf="productsTableDataSource.data.length > 0">
+          <table mat-table [dataSource]="productsTableDataSource" class="w-100">
+            <ng-container matColumnDef="srNo">
+              <th mat-header-cell *matHeaderCellDef>Sr</th>
+              <td mat-cell *matCellDef="let element; let i = index">{{ i + 1 }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="productName">
+              <th mat-header-cell *matHeaderCellDef>Product</th>
+              <td mat-cell *matCellDef="let element" class="f-w-600">{{ element.productName }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="hsnSac">
+              <th mat-header-cell *matHeaderCellDef>HSN/SAC</th>
+              <td mat-cell *matCellDef="let element">{{ element.hsnSac || '-' }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="quantity">
+              <th mat-header-cell *matHeaderCellDef>Qty</th>
+              <td mat-cell *matCellDef="let element">{{ element.quantity }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="sellingRate">
+              <th mat-header-cell *matHeaderCellDef>Selling Rate</th>
+              <td mat-cell *matCellDef="let element">{{ element.sellingRate | amount }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="amount">
+              <th mat-header-cell *matHeaderCellDef>Amount</th>
+              <td mat-cell *matCellDef="let element" class="f-w-600">{{ element.amount | amount }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>Action</th>
+              <td mat-cell *matCellDef="let element; let i = index">
+                <a class="m-r-8 cursor-pointer" (click)="editProductRow(i)" matTooltip="Edit">
+                  <i-tabler name="edit" class="icon-16"></i-tabler>
+                </a>
+                <a class="cursor-pointer" (click)="deleteProductRow(i)" matTooltip="Remove">
+                  <i-tabler name="trash" class="icon-16"></i-tabler>
+                </a>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+          </table>
+        </div>
+
+        <!-- Totals Summary -->
+        <div class="totals-summary m-t-16" *ngIf="productsTableDataSource.data.length > 0">
+          <div class="d-flex justify-content-between m-b-4">
+            <span class="text-muted">Subtotal:</span>
+            <span class="f-w-600">{{ subTotal | amount }}</span>
+          </div>
+          <ng-container *ngIf="isGstEnabled">
+            <div class="d-flex justify-content-between m-b-4">
+              <span class="text-muted">CGST ({{ cgstPercentage }}%):</span>
+              <span class="f-w-600">{{ cgstAmount | amount }}</span>
+            </div>
+            <div class="d-flex justify-content-between m-b-4">
+              <span class="text-muted">SGST ({{ sgstPercentage }}%):</span>
+              <span class="f-w-600">{{ sgstAmount | amount }}</span>
+            </div>
+          </ng-container>
+          <div class="d-flex justify-content-between f-s-16 f-w-700 text-primary">
+            <span>Grand Total:</span>
+            <span>{{ grandTotal | amount }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</mat-dialog-content>
+
+<ng-template #deleteTemplate>
+  <mat-dialog-content class="mat-typography">
+    <p class="m-t-8">
+      Sure to delete Quotation
+      <span class="f-w-600">{{ local_data?.quotationNo }}</span>?
+    </p>
+  </mat-dialog-content>
+</ng-template>
+
+<mat-divider></mat-divider>
+
+<mat-dialog-actions class="p-20 justify-content-end">
+  <button mat-stroked-button (click)="closeDialog()">Cancel</button>
+  <button
+    mat-flat-button
+    [color]="action === 'Delete' ? 'warn' : 'primary'"
+    [disabled]="
+      action !== 'Delete' &&
+      (quotationForm.invalid || productsFormArray.length === 0)
+    "
+    (click)="doAction()"
+  >
+    {{ action === 'Add' ? 'Save Quotation' : action }}
+  </button>
+</mat-dialog-actions>

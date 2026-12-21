@@ -1,0 +1,180 @@
+<div class="row m-b-20">
+  <!-- Total Customers -->
+  <div class="col-sm-6 col-md-4 col-lg-3">
+    <mat-card class="b-1 shadow-none bg-light-primary text-primary" style="border: 1px solid rgba(0, 0, 0, 0.12); margin-top: 10px;">
+      <mat-card-content class="p-16 text-center">
+        <h3 class="f-s-14 f-w-600 m-b-4 text-primary">Total Customers</h3>
+        <h2 class="f-s-24 f-w-700 m-0">{{ totalCustomers }}</h2>
+      </mat-card-content>
+    </mat-card>
+  </div>
+  <!-- Active Customers -->
+  <div class="col-sm-6 col-md-4 col-lg-3">
+    <mat-card class="b-1 shadow-none bg-light-success text-success" style="border: 1px solid rgba(0, 0, 0, 0.12); margin-top: 10px;">
+      <mat-card-content class="p-16 text-center">
+        <h3 class="f-s-14 f-w-600 m-b-4 text-success">Active Customers</h3>
+        <h2 class="f-s-24 f-w-700 m-0">{{ activeCustomers }}</h2>
+      </mat-card-content>
+    </mat-card>
+  </div>
+  <!-- Expired Customers -->
+  <div class="col-sm-6 col-md-4 col-lg-3">
+    <mat-card class="b-1 shadow-none bg-light-error text-error" style="border: 1px solid rgba(0, 0, 0, 0.12); margin-top: 10px;">
+      <mat-card-content class="p-16 text-center">
+        <h3 class="f-s-14 f-w-600 m-b-4 text-error">Expired Customers</h3>
+        <h2 class="f-s-24 f-w-700 m-0">{{ expiredCustomers }}</h2>
+      </mat-card-content>
+    </mat-card>
+  </div>
+  <!-- Expiring Soon -->
+  <div class="col-sm-6 col-md-4 col-lg-3">
+    <mat-card class="b-1 shadow-none bg-light-warning text-warning" style="border: 1px solid rgba(0, 0, 0, 0.12); margin-top: 10px;">
+      <mat-card-content class="p-16 text-center">
+        <h3 class="f-s-14 f-w-600 m-b-4 text-warning">Expiring Soon</h3>
+        <h2 class="f-s-24 f-w-700 m-0">{{ expiringSoonCustomers }}</h2>
+      </mat-card-content>
+    </mat-card>
+  </div>
+  
+  <!-- Monthly Revenue (MRR) -->
+  <div class="col-sm-6 col-md-4 col-lg-4">
+    <mat-card class="b-1 shadow-none" style="border: 1px solid rgba(0, 0, 0, 0.12); margin-top: 10px; background-color: #faf5ff; color: #6b21a8;">
+      <mat-card-content class="p-16 text-center">
+        <h3 class="f-s-14 f-w-600 m-b-4" style="color: #6b21a8;">Monthly Revenue (MRR)</h3>
+        <h2 class="f-s-24 f-w-700 m-0">{{ monthlyRevenue | currency:'INR':'symbol':'1.2-2' }}</h2>
+      </mat-card-content>
+    </mat-card>
+  </div>
+  <!-- Total Revenue Collected -->
+  <div class="col-sm-6 col-md-4 col-lg-4">
+    <mat-card class="b-1 shadow-none" style="border: 1px solid rgba(0, 0, 0, 0.12); margin-top: 10px; background-color: #ecfeff; color: #083344;">
+      <mat-card-content class="p-16 text-center">
+        <h3 class="f-s-14 f-w-600 m-b-4" style="color: #083344;">Total Revenue Collected</h3>
+        <h2 class="f-s-24 f-w-700 m-0">{{ totalRevenueCollected | currency:'INR':'symbol':'1.2-2' }}</h2>
+      </mat-card-content>
+    </mat-card>
+  </div>
+  <!-- Pending Renewals -->
+  <div class="col-sm-6 col-md-4 col-lg-4">
+    <mat-card class="b-1 shadow-none" style="border: 1px solid rgba(0, 0, 0, 0.12); margin-top: 10px; background-color: #fef2f2; color: #991b1b;">
+      <mat-card-content class="p-16 text-center">
+        <h3 class="f-s-14 f-w-600 m-b-4" style="color: #991b1b;">Pending Renewals</h3>
+        <h2 class="f-s-24 f-w-700 m-0">{{ pendingRenewals }}</h2>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>
+
+<mat-card class="cardWithShadow">
+  <mat-card-content class="p-24">
+    <div class="row justify-content-between align-items-center">
+      <div class="col-lg-4">
+        <mat-form-field appearance="outline" class="w-100 hide-hint m-t-10">
+          <mat-label>Search Customer Subscriptions</mat-label>
+          <input matInput placeholder="Search company, name, email..." (keyup)="applyFilter($any($event.target).value)">
+          <mat-icon matSuffix>
+            <i-tabler name="search" class="icon-20"></i-tabler>
+          </mat-icon>
+        </mat-form-field>
+      </div>
+    </div>
+  </mat-card-content>
+</mat-card>
+
+<mat-card class="cardWithShadow">
+  <mat-card-content class="p-24">
+    <div class="table-responsive">
+      <table mat-table [dataSource]="dataSource" class="w-100">
+        <!-- Sr No -->
+        <ng-container matColumnDef="srNo">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">Sr No</th>
+          <td mat-cell *matCellDef="let element; let i = index">{{ i + 1 }}</td>
+        </ng-container>
+
+        <!-- Company Name -->
+        <ng-container matColumnDef="companyName">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">Company</th>
+          <td mat-cell *matCellDef="let element" class="f-s-14 f-w-600">
+            <a [routerLink]="['/master/subscription-management/profile', element.id]" class="text-primary text-decoration-none hover-underline">
+              {{ element.companyName || '--' }}
+            </a>
+          </td>
+        </ng-container>
+
+        <!-- User Name -->
+        <ng-container matColumnDef="userName">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">User Name</th>
+          <td mat-cell *matCellDef="let element" class="f-s-14">{{ element.firstName || '' }} {{ element.lastName || '' }}</td>
+        </ng-container>
+
+
+
+        <!-- Monthly Charge -->
+        <ng-container matColumnDef="monthlyCharge">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">Monthly Charge</th>
+          <td mat-cell *matCellDef="let element" class="f-s-14 f-w-600">
+            {{ element.monthlyCharge !== undefined ? (element.monthlyCharge || 0 | currency:'INR':'symbol':'1.2-2') : (500 | currency:'INR':'symbol':'1.2-2') }}
+          </td>
+        </ng-container>
+
+        <!-- Start Date -->
+        <ng-container matColumnDef="startDate">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">Start Date & Time</th>
+          <td mat-cell *matCellDef="let element" class="f-s-14">
+            {{ convertTimestampToDate(element.subscriptionStartDate) | date : "dd-MMM-yyyy hh:mm a" }}
+            <span *ngIf="!element.subscriptionStartDate" class="text-muted">--</span>
+          </td>
+        </ng-container>
+
+        <!-- End Date -->
+        <ng-container matColumnDef="endDate">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">Expiry Date & Time</th>
+          <td mat-cell *matCellDef="let element" class="f-s-14 f-w-600">
+            {{ convertTimestampToDate(element.subscriptionEndDate) | date : "dd-MMM-yyyy hh:mm a" }}
+            <span *ngIf="!element.subscriptionEndDate" class="text-muted">--</span>
+          </td>
+        </ng-container>
+
+        <!-- Remaining Days -->
+        <ng-container matColumnDef="remainingDays">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">Remaining</th>
+          <td mat-cell *matCellDef="let element" class="f-s-14">
+            <span class="f-w-600" [ngClass]="getRemainingDays(element.subscriptionEndDate) <= 7 ? 'text-error' : 'text-dark'">
+              {{ getRemainingTime(element.subscriptionEndDate) }}
+            </span>
+          </td>
+        </ng-container>
+
+        <!-- Status: derived from date comparison (single source of truth) -->
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">Status</th>
+          <td mat-cell *matCellDef="let element" class="f-s-14">
+            <span class="p-x-8 p-y-4 rounded f-s-12 f-w-600 text-uppercase"
+              [ngClass]="getStatusColor(getRemainingTime(element.subscriptionEndDate) === 'Expired' ? 'expired' : 'active')">
+              {{ getRemainingTime(element.subscriptionEndDate) === 'Expired' ? 'expired' : 'active' }}
+            </span>
+          </td>
+        </ng-container>
+
+        <!-- Actions -->
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">Actions</th>
+          <td mat-cell *matCellDef="let element" class="f-s-14">
+            <button mat-icon-button color="primary" [routerLink]="['/master/subscription-management/profile', element.id]" title="View Profile & Payments">
+              <i-tabler name="eye" class="icon-18"></i-tabler>
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        <tr class="mat-row" style="text-align: center;" *matNoDataRow>
+          <td class="mat-cell" [attr.colspan]="displayedColumns.length">
+            No customer accounts found.
+          </td>
+        </tr>
+      </table>
+      <mat-paginator [pageSizeOptions]="[5, 10, 20]" showFirstLastButtons></mat-paginator>
+    </div>
+  </mat-card-content>
+</mat-card>

@@ -1,0 +1,22 @@
+.expired-container {
+  height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at top left, #fbfbfb, #f3f4f6);
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.expired-icon {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #ef4444;
+}
+
+.bg-light-error {
+  background-color: rgba(239, 68, 68, 0.08) !important;
+  border-left: 4px solid #ef4444;
+}

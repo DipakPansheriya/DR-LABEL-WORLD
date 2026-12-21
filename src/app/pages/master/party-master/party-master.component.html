@@ -1,0 +1,125 @@
+<mat-card class="cardWithShadow">
+  <mat-card-content class="p-24">
+    <div class="row justify-content-between">
+      <div class="col-lg-4">
+        <mat-form-field appearance="outline" class="w-100 hide-hint">
+          <mat-label>Party</mat-label>
+          <input matInput placeholder="Search Party" (keyup)="applyFilter($any($event.target).value)">
+          <mat-icon matSuffix>
+            <i-tabler name="search" class="icon-20"></i-tabler>
+          </mat-icon>
+        </mat-form-field>
+      </div>
+      <div class="col-lg-4 d-flex align-items-center justify-content-end">
+        <button mat-flat-button color="primary" (click)="addParty('Add', {})">
+          Add Party
+        </button>
+      </div>
+    </div>
+  </mat-card-content>
+</mat-card>
+<mat-card class="cardWithShadow">
+  <mat-card-content class="p-24">
+    <div class="table-responsive">
+      <table mat-table [dataSource]="dataSource" class="w-100">
+        <ng-container matColumnDef="srno">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">SR No</th>
+          <td mat-cell *matCellDef="let element; let i = index">{{ i + 1 }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="PartyName">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">
+            Name
+          </th>
+          <td mat-cell *matCellDef="let element" class="f-s-14">
+            {{ element.firstName }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="partyKhataNo">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">
+            Party Khata No
+          </th>
+          <td mat-cell *matCellDef="let element" class="f-s-14">
+            {{ element.partyKhataNo ? element.partyKhataNo : '--' }}
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="gstNumber">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">
+            GST Number
+          </th>
+          <td mat-cell *matCellDef="let element" class="f-s-14">
+            {{ element.gstNumber ? element.gstNumber : '--' }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="ChalanNo">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">
+            Chalan No
+          </th>
+          <td mat-cell *matCellDef="let element" class="f-s-14">
+            {{ element.chalanNoSeries }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="Address">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">
+            Address
+          </th>
+          <td mat-cell *matCellDef="let element" class="f-s-14">
+            {{ element.partyAddress }}
+          </td>
+        </ng-container>
+
+        <!-- <ng-container matColumnDef="PartyPan">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">
+            Pan
+          </th>
+          <td mat-cell *matCellDef="let element" class="f-s-14">
+            {{ element.partyPanNo }}
+          </td>
+        </ng-container> -->
+
+        <ng-container matColumnDef="PartyMobile">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">
+            Mobile
+          </th>
+          <td mat-cell *matCellDef="let element" class="f-s-14">
+            {{ element.partyMobile }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="paymentConditionDays">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">
+            Payment Days
+          </th>
+          <td mat-cell *matCellDef="let element" class="f-s-14">
+            {{ element.paymentConditionDays ?? 0 }} Days
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="action">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">
+            Action
+          </th>
+          <td mat-cell *matCellDef="let element" class="action-link">
+            <a class="m-r-10 cursor-pointer"><i-tabler name="edit" (click)="addParty('Edit', element)"
+                class="icon-18"></i-tabler></a>
+            <a class="m-r-10 cursor-pointer">
+              <i-tabler name="trash" (click)="addParty('Delete', element)" class="icon-18"></i-tabler>
+            </a>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="partyColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: partyColumns"></tr>
+        <tr class="mat-row" style="text-align: center;" *matNoDataRow>
+          <td class="mat-cell" [attr.colspan]="partyColumns.length">
+            No record found
+          </td>
+        </tr>
+      </table>
+      <mat-paginator [pageSizeOptions]="[5, 10, 20]" showFirstLastButtons></mat-paginator>
+    </div>
+  </mat-card-content>
+</mat-card>

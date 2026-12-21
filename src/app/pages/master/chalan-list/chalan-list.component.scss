@@ -1,0 +1,112 @@
+.menu-item {
+    padding: 8px 16px;
+    margin: 5px;
+    cursor: pointer;
+    border-radius: 3px;
+    color: black;
+}
+
+.menu-item:hover {
+    background-color: #5d87ff;
+    color: #e5ecff;
+}
+
+@media (max-width: 768px) {
+    .marginTop {
+        margin-top: 10px;
+    }
+}
+
+// ── Summary Stat Cards ─────────────────────────────────────────
+.stat-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #fff;
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    border-left: 5px solid transparent;
+    height: 100%;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+
+    &:hover {
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+        transform: translateY(-2px);
+    }
+
+    &--total {
+        border-left-color: #1b365d;
+        .stat-card__icon-wrap { background: rgba(27, 54, 93, 0.1); color: #1b365d; }
+        .stat-card__value { color: #1b365d; }
+    }
+
+    &--received {
+        border-left-color: #2e7d32;
+        .stat-card__icon-wrap { background: rgba(46, 125, 50, 0.1); color: #2e7d32; }
+        .stat-card__value { color: #2e7d32; }
+    }
+
+    &--pending {
+        border-left-color: #c62828;
+        .stat-card__icon-wrap { background: rgba(198, 40, 40, 0.1); color: #c62828; }
+        .stat-card__value { color: #c62828; }
+    }
+
+    &__icon-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 12px;
+        flex-shrink: 0;
+    }
+
+    &__body {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #888;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        margin-bottom: 4px;
+    }
+
+    &__value {
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+.m-t-16 { margin-top: 16px; }
+.m-b-16 { margin-bottom: 16px; }
+
+$text-dark: #1e293b;
+$text-muted: #64748b;
+
+.action-link {
+  a {
+    cursor: pointer;
+    color: $text-muted;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    
+    &:hover {
+      background-color: #f1f5f9;
+      color: $text-dark;
+    }
+  }
+}

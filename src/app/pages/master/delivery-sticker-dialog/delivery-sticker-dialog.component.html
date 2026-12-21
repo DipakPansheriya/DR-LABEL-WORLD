@@ -1,0 +1,115 @@
+<h2 mat-dialog-title class="dialog-title-bar">
+  <span class="dialog-title-left">
+    <i-tabler name="truck-delivery" class="icon-22 title-icon"></i-tabler>
+    <span class="f-w-700">Delivery Address Print</span>
+  </span>
+  <button mat-icon-button (click)="closeDialog()" class="close-btn">
+    <i-tabler name="x" class="icon-18"></i-tabler>
+  </button>
+</h2>
+
+<mat-dialog-content class="mat-typography sticker-dialog-content">
+  <!-- Loading State -->
+  <div class="state-box" *ngIf="isLoading">
+    <mat-spinner diameter="36"></mat-spinner>
+    <p class="m-t-12 text-muted">Loading party delivery address...</p>
+  </div>
+
+  <!-- Error State -->
+  <div class="state-box" *ngIf="!isLoading && errorMessage">
+    <i-tabler name="alert-circle" class="icon-36 text-danger"></i-tabler>
+    <p class="m-t-10 f-w-600">{{ errorMessage }}</p>
+  </div>
+
+  <!-- Missing Delivery Address Validation -->
+  <div
+    class="missing-address-box"
+    *ngIf="!isLoading && !errorMessage && party && !hasDeliveryAddress"
+  >
+    <div class="missing-icon">
+      <i-tabler name="map-pin-off" class="icon-32"></i-tabler>
+    </div>
+    <h3 class="f-w-700 m-b-8">Delivery Address Not Found</h3>
+    <p class="text-muted m-b-16">
+      <strong>{{ receiverName || 'This party' }}</strong> does not have a saved
+      <strong>Full Delivery Address</strong> yet. Please update the party's
+      delivery address before printing the parcel sticker.
+    </p>
+    <button
+      mat-flat-button
+      color="primary"
+      (click)="openUpdatePartyAddress()"
+    >
+      Update Delivery Address
+    </button>
+  </div>
+
+  <!-- Sticker Preview -->
+  <ng-container *ngIf="!isLoading && !errorMessage && party && hasDeliveryAddress">
+    <div class="preview-toolbar">
+      <mat-form-field appearance="outline" class="size-select hide-hint">
+        <mat-label>Sticker Paper Size</mat-label>
+        <mat-select [(ngModel)]="selectedSize">
+          <mat-option *ngFor="let size of stickerSizes" [value]="size">
+            {{ size.label }}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <button
+        mat-stroked-button
+        color="primary"
+        (click)="openUpdatePartyAddress()"
+      >
+        Edit Address
+      </button>
+    </div>
+
+    <div class="sticker-preview-stage">
+      <div
+        class="parcel-sticker"
+        [style.--sticker-width.mm]="selectedSize.widthMm"
+        [style.--sticker-height.mm]="selectedSize.heightMm"
+      >
+        <div class="sticker-header">
+          <span class="header-title">Deliver To</span>
+          <span class="ref-badge" *ngIf="referenceNo && referenceLabel">
+            {{ referenceLabel }}: {{ referenceNo }}
+          </span>
+        </div>
+
+        <div class="receiver-section">
+          <div class="section-tag">TO / RECEIVER</div>
+          <div class="receiver-name">{{ receiverName }}</div>
+          <div class="receiver-address">{{ deliveryAddress }}</div>
+          <div class="receiver-phone" *ngIf="contactNumber">
+            <strong>Contact:</strong> {{ contactNumber }}
+          </div>
+        </div>
+
+        <div class="sender-section" *ngIf="companyName">
+          <div class="section-tag">FROM</div>
+          <div class="sender-name">{{ companyName }}</div>
+          <div class="sender-phone" *ngIf="companyMobile">
+            Ph: {{ companyMobile }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</mat-dialog-content>
+
+<mat-divider></mat-divider>
+
+<mat-dialog-actions class="p-20 justify-content-end">
+  <button mat-stroked-button (click)="closeDialog()">Close</button>
+  <button
+    mat-flat-button
+    color="primary"
+    *ngIf="!isLoading && !errorMessage && hasDeliveryAddress"
+    (click)="printSticker()"
+  >
+    <i-tabler name="printer" class="icon-18 m-r-6"></i-tabler>
+    Print Sticker
+  </button>
+</mat-dialog-actions>

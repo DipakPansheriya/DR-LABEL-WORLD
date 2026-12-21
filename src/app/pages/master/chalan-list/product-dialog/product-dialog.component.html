@@ -1,0 +1,64 @@
+<h2 mat-dialog-title class="m-b-24 b-b-1 p-b-20 d-flex justify-content-between align-items-center">
+  <span>{{action}}</span>
+  <span class="f-s-14 bg-light-primary text-primary p-x-10 p-y-4 rounded" *ngIf="local_data.isGst">GST CHALAN</span>
+  <span class="f-s-14 bg-light-error text-error p-x-10 p-y-4 rounded" *ngIf="!local_data.isGst">WITHOUT GST</span>
+</h2>
+<mat-dialog-content class="mat-typography" style="max-width: 750px" *ngIf="action !== 'Delete'; else elseTemplate">
+    <mat-card class="cardWithShadow">
+        <mat-card-content class="p-24">
+            <div class="table-responsive">
+                <table mat-table [dataSource]="selectedProduct" class="w-100">
+                    <ng-container matColumnDef="srNo">
+                        <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">Sr No.</th>
+                        <td mat-cell *matCellDef="let element; let i = index" class="f-s-14">{{ i + 1 }}</td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="productName">
+                        <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">Name</th>
+                        <td mat-cell *matCellDef="let element" class="f-s-14">{{element.productName}}</td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="productQuantity">
+                        <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">Quantity</th>
+                        <td mat-cell *matCellDef="let element" class="f-s-14">{{element.productQuantity}}</td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="productPrice">
+                        <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">Price</th>
+                        <td mat-cell *matCellDef="let element" class="f-s-14">{{element.productPrice | amount}}</td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="totalAmount">
+                        <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">Total Amount</th>
+                        <td mat-cell *matCellDef="let element" class="f-s-14">{{(element.productQuantity * element.productPrice) | amount}}</td>
+                    </ng-container>
+
+                    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                    <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+                </table>
+            </div>
+
+            <div class="m-t-20 p-16" style="border: 1px solid rgba(0, 0, 0, 0.12);">
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="f-w-600 f-s-16">Grand Total:</span>
+                <span class="f-w-600 f-s-16">{{ (local_data.productTotal || local_data.netAmount) | amount }}</span>
+              </div>
+            </div>
+        </mat-card-content>
+    </mat-card>
+
+</mat-dialog-content>
+<mat-divider></mat-divider>
+<mat-dialog-actions class="p-24 justify-content-end">
+    <button mat-stroked-button color="warn" mat-dialog-close>Cancel</button>
+    <button mat-flat-button [mat-dialog-close]="true" *ngIf="action !== 'Product List'"
+        color="primary" (click)="doAction();">
+        {{action}}
+    </button>
+</mat-dialog-actions>
+<ng-template #elseTemplate>
+    <div class="p-x-24">
+        <p>Sure to delete <span class="f-w-600"></span> ?</p>
+    </div>
+    <mat-divider></mat-divider>
+</ng-template>

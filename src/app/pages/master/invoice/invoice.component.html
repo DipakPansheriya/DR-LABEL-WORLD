@@ -1,0 +1,437 @@
+<mat-card class="cardWithShadow">
+  <mat-card-content class="p-24">
+    <form [formGroup]="invoiceForm">
+      <div class="row align-items-center">
+
+
+        <!-- Quick Filters -->
+        <div class="col-12 col-md-3" *ngIf="firmList.length > 1">
+          <mat-form-field appearance="outline" class="w-100 m-t-10">
+            <mat-label>Select Firm</mat-label>
+            <mat-select formControlName="firmId" (selectionChange)="onFirmChange()" placeholder="Select Firm">
+              <mat-option [value]="f.id" *ngFor="let f of firmList">{{ f.header }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="col-12 col-md-3">
+          <mat-form-field appearance="outline" class="w-100 m-t-10">
+            <mat-label>Quick Date Range</mat-label>
+            <mat-select formControlName="dateFilter" placeholder="Select Range">
+              <mat-option value="Today">Today</mat-option>
+              <mat-option value="This Week">This Week</mat-option>
+              <mat-option value="This Month">This Month</mat-option>
+              <mat-option value="Last Month">Last Month</mat-option>
+              <mat-option value="Custom">Custom Date Range</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <!-- Party Selector -->
+        <div class="col-12 col-md-4">
+          <mat-form-field appearance="outline" class="w-100 m-t-10">
+            <mat-label>Select Party <span class="text-danger"></span></mat-label>
+            <mat-select formControlName="party" [disableOptionCentering]="true" placeholder="Select Party">
+              <div class="p-x-12 p-y-8">
+                <mat-form-field appearance="outline" class="w-100 hide-hint compact-field">
+                  <input type="text" placeholder="Search Party..." matInput [(ngModel)]="searchTerm"
+                    (ngModelChange)="filterPartyList()" (click)="$event.stopPropagation()" autocomplete="off"
+                    [ngModelOptions]="{ standalone: true }" />
+                </mat-form-field>
+              </div>
+              <ng-container *ngIf="filteredPartyList.length > 0; else noPartyRecords">
+                <mat-option [value]="item.id" *ngFor="let item of filteredPartyList">{{ item.firstName }}</mat-option>
+              </ng-container>
+              <ng-template #noPartyRecords>
+                <mat-option disabled>No records found</mat-option>
+              </ng-template>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <!-- Start & End Date Pickers -->
+        <div class="col-12 col-md-5" *ngIf="invoiceForm.get('dateFilter')?.value === 'Custom'">
+          <div class="row">
+            <div class="col-6">
+              <mat-form-field appearance="outline" class="w-100 m-t-10">
+                <mat-label>Start Date <span class="text-danger">*</span></mat-label>
+                <input matInput [matDatepicker]="startPicker" formControlName="startDate" placeholder="DD/MM/YYYY">
+                <mat-datepicker-toggle matSuffix [for]="startPicker"></mat-datepicker-toggle>
+                <mat-datepicker #startPicker></mat-datepicker>
+              </mat-form-field>
+            </div>
+            <div class="col-6">
+              <mat-form-field appearance="outline" class="w-100 m-t-10">
+                <mat-label>End Date <span class="text-danger">*</span></mat-label>
+                <input matInput [matDatepicker]="endPicker" formControlName="endDate" placeholder="DD/MM/YYYY">
+                <mat-datepicker-toggle matSuffix [for]="endPicker"></mat-datepicker-toggle>
+                <mat-datepicker #endPicker></mat-datepicker>
+              </mat-form-field>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  </mat-card-content>
+</mat-card>
+
+<!-- Empty State / Setup Message -->
+<div class="m-t-20 text-center p-40" *ngIf="!invoiceForm.get('party')?.value"
+  style="background: #fff; border-radius: 8px; border: 1px dashed #cbd5e1;">
+  <i-tabler name="receipt" class="icon-48 text-muted"></i-tabler>
+  <h3 class="m-t-10 f-w-600 text-dark">Invoice Builder</h3>
+  <p class="text-muted">Please select a Party and Date Range to generate billing consolidation.</p>
+</div>
+
+<!-- No Chalans Found State -->
+<div class="m-t-20 text-center p-40" *ngIf="invoiceForm.get('party')?.value && matchingChalans.length === 0"
+  style="background: #fff; border-radius: 8px; border: 1px dashed #cbd5e1;">
+  <i-tabler name="folder-x" class="icon-48 text-danger"></i-tabler>
+  <h3 class="m-t-10 f-w-600 text-dark">No Chalans Found</h3>
+  <p class="text-muted">There are no outstanding or referenced Chalans matching this Party and Date Range combination.
+  </p>
+</div>
+
+<!-- Billing Preview / Consolidated Summary Section -->
+<div class="row split-row m-t-20" *ngIf="invoiceForm.get('party')?.value && matchingChalans.length > 0 && invoiceType">
+
+  <!-- Left Side: Invoice Details & Referenced Chalans -->
+  <div class="col-lg-5 col-md-12 p-0 p-r-lg-10">
+    <div class="section-card">
+      <div class="section-header">
+        <i-tabler name="info-circle" class="icon-18 section-icon"></i-tabler>
+        <span class="section-title">Billing Information</span>
+      </div>
+      <div class="section-body">
+
+        <!-- Party details banner -->
+        <div class="selected-party-banner p-12 rounded m-b-16">
+          <div class="d-flex align-items-center text-primary f-w-600 f-s-13 m-b-4">
+            <i-tabler name="users" class="icon-16 m-r-6 d-flex"></i-tabler>Customer Bill To:
+          </div>
+          <div class="f-s-12 text-muted">
+            <strong>Name:</strong> {{ showSelectedPartyData?.firstName }} {{ showSelectedPartyData?.lastName || ''
+            }}<br>
+            <strong>Khata Number:</strong> {{ showSelectedPartyData?.partyKhataNo || 'N/A' }}<br>
+            <strong>Address:</strong> {{ showSelectedPartyData?.partyAddress || 'N/A' }}<br>
+            <strong>Mobile:</strong> {{ showSelectedPartyData?.partyMobile || 'N/A' }}<br>
+            <strong>GSTIN:</strong> {{ showSelectedPartyData?.gstNumber || 'N/A' }}
+          </div>
+        </div>
+
+        <!-- Invoice Information Block -->
+        <div class="invoice-info-banner p-12 rounded m-b-16"
+          style="background-color: #f8fafc; border: 1px solid #e2e8f0;">
+          <div class="d-flex align-items-center text-dark f-w-600 f-s-13 m-b-6">
+            <i-tabler name="file-text" class="icon-16 m-r-6 d-flex text-muted"></i-tabler>
+            Invoice Information:
+          </div>
+          <div class="f-s-12 text-muted">
+            <strong>Invoice Type:</strong> {{ (invoiceType === 'GST' || invoiceType === 'All Chalans GST') ? 'GST Invoice' : (invoiceType === 'Without GST' ||
+            invoiceType === 'Non-GST' || invoiceType === 'All Chalans Non-GST') ? 'Without GST Invoice' : 'Mixed Invoice' }}<br>
+            <strong>Invoice Date:</strong> {{ currentDate | date : "mediumDate" }}<br>
+            <strong>Payment Condition:</strong> {{ partyPaymentConditionDays }} Days<br>
+            <strong>Due Date:</strong> {{ calculatedDueDate | date : "mediumDate" }}<br>
+            <strong>Date Range:</strong> {{ invoiceForm.get('startDate')?.value | date : "mediumDate" }} to {{
+            invoiceForm.get('endDate')?.value | date : "mediumDate" }}<br>
+            <strong>Total Chalans:</strong> {{ matchingChalans.length }}<br>
+            <strong>GST Chalans Count:</strong> {{ gstChalans.length }}<br>
+            <strong>Without GST Chalans Count:</strong> {{ nonGstChalans.length }}
+          </div>
+        </div>
+
+        <!-- Chalan reference checklist banner -->
+        <div class="chalan-banner p-12 rounded m-b-16" style="background-color: #f8fafc; border: 1px solid #e2e8f0;">
+          <div class="d-flex align-items-center text-dark f-w-600 f-s-13 m-b-6">
+            <i-tabler name="link" class="icon-16 m-r-6 d-flex text-muted"></i-tabler>
+            Referenced Chalans ({{ matchingChalans.length }} total):
+          </div>
+          <div class="d-flex flex-wrap gap-6" style="max-height: 120px; overflow-y: auto; padding: 4px 0;">
+            <span *ngFor="let item of matchingChalans" class="badge-chalan-ref">
+              CH-{{ item.chalanNo }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Duplicate warning alert panel -->
+        <div class="alert-warning-panel p-16 rounded m-b-16" *ngIf="duplicateExists">
+          <div class="d-flex align-items-start">
+            <i-tabler name="alert-triangle" class="icon-20 text-warning m-r-8 m-t-2"></i-tabler>
+            <div>
+              <div class="f-w-700 text-dark f-s-13">Duplicate Warning!</div>
+              <div class="f-s-12 text-muted m-b-8">
+                An Invoice (<strong>{{ duplicateInvoiceNo }}</strong>) already exists for this exact set of Chalans.
+              </div>
+              <form [formGroup]="invoiceForm">
+                <mat-checkbox formControlName="allowDuplicateOverride" color="primary" class="duplicate-checkbox">
+                  I explicitly require duplicate invoice override
+                </mat-checkbox>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- PO Number, PO Date & Important Note -->
+        <form [formGroup]="invoiceForm" class="m-b-12">
+          <div class="row m-b-8">
+            <div class="col-6">
+              <mat-form-field appearance="outline" class="w-100 hide-hint">
+                <mat-label>PO Number</mat-label>
+                <input type="text" matInput formControlName="poNumber" placeholder="Enter PO Number">
+              </mat-form-field>
+            </div>
+            <div class="col-6">
+              <mat-form-field appearance="outline" class="w-100 hide-hint">
+                <mat-label>PO Date</mat-label>
+                <input matInput [matDatepicker]="poDatePicker" formControlName="poDate" placeholder="DD/MM/YYYY">
+                <mat-datepicker-toggle matSuffix [for]="poDatePicker"></mat-datepicker-toggle>
+                <mat-datepicker #poDatePicker></mat-datepicker>
+              </mat-form-field>
+            </div>
+          </div>
+          <mat-form-field appearance="outline" class="w-100 hide-hint">
+            <mat-label>Important Note</mat-label>
+            <textarea matInput rows="3" formControlName="importantNote" placeholder="Enter important note here..."></textarea>
+          </mat-form-field>
+        </form>
+
+        <!-- Action Buttons Block -->
+        <div class="action-buttons-wrap m-t-16">
+          <button mat-stroked-button color="warn" class="action-btn-reset" (click)="resetFormAndState()">
+            <i-tabler name="rotate" class="icon-18 m-r-6"></i-tabler>
+            Reset
+          </button>
+          <button mat-flat-button color="primary" class="action-btn-save"
+            [disabled]="invoiceForm.invalid || (duplicateExists && !invoiceForm.get('allowDuplicateOverride')?.value)"
+            (click)="saveInvoice()">
+            <i-tabler name="printer" class="icon-18 m-r-6"></i-tabler>
+            Save & Print Invoice
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Side: Consolidated Products and Totals Summary -->
+  <div class="col-lg-7 col-md-12 p-0 p-l-lg-10">
+    <div class="section-card">
+      <div class="section-header">
+        <i-tabler name="receipt-2" class="icon-18 section-icon"></i-tabler>
+        <span class="section-title">Consolidated Billing Items</span>
+        <span class="badge-type" [ngClass]="{
+          'gst-badge': invoiceType === 'GST' || invoiceType === 'All Chalans GST' || (!invoiceType && isGstParty()),
+          'nongst-badge': invoiceType === 'Without GST' || invoiceType === 'Non-GST' || invoiceType === 'All Chalans Non-GST' || (!invoiceType && !isGstParty()),
+          'mixed-badge': invoiceType === 'Mixed'
+        }">
+          {{ (invoiceType === 'GST' || invoiceType === 'All Chalans GST') ? 'GST Invoice' : (invoiceType === 'Without GST' || invoiceType === 'Non-GST' || invoiceType === 'All Chalans Non-GST') ?
+          'Without GST Invoice' : invoiceType === 'Mixed' ? 'Mixed Invoice' : (isGstParty() ? 'GST Billing' : 'Without GST Billing') }}
+        </span>
+      </div>
+      <div class="section-body p-0">
+
+        <!-- Chalan Summary (for Mixed, or just informational when both exist) -->
+        <div class="invoice-summary-banner p-12 m-x-20 m-b-16 rounded"
+          *ngIf="gstChalans.length > 0 && nonGstChalans.length > 0">
+          <div class="d-flex align-items-center justify-content-between w-100">
+            <span class="f-s-12 text-dark f-w-600">Selected Period contains:</span>
+            <div class="d-flex gap-8">
+              <span class="badge-chalan-summary gst-summary">
+                <i-tabler name="receipt-tax" class="icon-12 m-r-4"></i-tabler>
+                {{ gstChalans.length }} GST
+              </span>
+              <span class="badge-chalan-summary nongst-summary">
+                <i-tabler name="receipt-off" class="icon-12 m-r-4"></i-tabler>
+                {{ nonGstChalans.length }} Non-GST
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Single Table Layout (GST or Non-GST only) -->
+        <div class="table-container" style="max-height: 320px; overflow-y: auto;" *ngIf="invoiceType !== 'Mixed'">
+          <table class="table-items w-100">
+            <thead>
+              <tr>
+                <th class="text-center" style="width: 50px;">Sr.</th>
+                <th class="text-center" style="width: 50px;" *ngIf="invoiceType === 'All Chalans GST'">GST</th>
+                <th class="text-left">Product Name</th>
+                <th class="text-center" style="width: 80px;">HSN/SAC</th>
+                <th class="text-center" style="width: 80px;">Qty</th>
+                <th class="text-right" style="width: 100px;">Rate</th>
+                <th class="text-right" style="width: 120px;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of consolidatedProducts; let i = index">
+                <td class="text-center">{{ i + 1 }}</td>
+                <td class="text-center" *ngIf="invoiceType === 'All Chalans GST'">
+                  <mat-checkbox [(ngModel)]="item.isGst" (change)="onGstToggle(item)" color="primary"></mat-checkbox>
+                </td>
+                <td class="text-left f-w-600">{{ item.productName }}</td>
+                <td class="text-center text-muted">{{ item.hsnSac || '-' }}</td>
+                <td class="text-center f-w-600">{{ item.productQuantity }}</td>
+                <td class="text-right">{{ item.productPrice | amount }}</td>
+                <td class="text-right f-w-600">{{ (item.productQuantity * item.productPrice) | amount }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mixed Table Layout (Both GST & Non-GST products in separate sections) -->
+        <div class="mixed-tables-container m-x-20 m-b-16" *ngIf="invoiceType === 'Mixed'">
+          <!-- GST Products Section -->
+          <div
+            class="table-section-header bg-light-success text-success p-8 f-w-700 f-s-12 d-flex align-items-center justify-content-between">
+            <span class="d-flex align-items-center">
+              <i-tabler name="receipt-tax" class="icon-14 m-r-6"></i-tabler>
+              GST SECTION – GST PRODUCTS
+            </span>
+            <span class="badge-chalan-summary gst-summary">{{ gstProducts.length }} Items</span>
+          </div>
+          <div class="table-container border rounded" style="max-height: 180px; overflow-y: auto; margin-bottom: 16px;">
+            <table class="table-items w-100">
+              <thead>
+                <tr>
+                  <th class="text-center" style="width: 50px;">Sr.</th>
+                  <th class="text-left">Product Name</th>
+                  <th class="text-center" style="width: 80px;">HSN/SAC</th>
+                  <th class="text-center" style="width: 80px;">Qty</th>
+                  <th class="text-right" style="width: 100px;">Rate</th>
+                  <th class="text-right" style="width: 120px;">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of gstProducts; let i = index">
+                  <td class="text-center">{{ i + 1 }}</td>
+                  <td class="text-left f-w-600">{{ item.productName }}</td>
+                  <td class="text-center text-muted">{{ item.hsnSac || '-' }}</td>
+                  <td class="text-center f-w-600">{{ item.productQuantity }}</td>
+                  <td class="text-right">{{ item.productPrice | amount }}</td>
+                  <td class="text-right f-w-600">{{ (item.productQuantity * item.productPrice) | amount }}</td>
+                </tr>
+                <tr *ngIf="gstProducts.length === 0">
+                  <td colspan="6" class="text-center text-muted py-2 f-s-12">No GST products consolidated.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Non-GST Products Section -->
+          <div
+            class="table-section-header bg-light-secondary text-secondary p-8 f-w-700 f-s-12 d-flex align-items-center justify-content-between">
+            <span class="d-flex align-items-center">
+              <i-tabler name="receipt-off" class="icon-14 m-r-6"></i-tabler>
+              NON-GST SECTION – NON-GST PRODUCTS
+            </span>
+            <span class="badge-chalan-summary nongst-summary">{{ nonGstProducts.length }} Items</span>
+          </div>
+          <div class="table-container border rounded" style="max-height: 180px; overflow-y: auto;">
+            <table class="table-items w-100">
+              <thead>
+                <tr>
+                  <th class="text-center" style="width: 50px;">Sr.</th>
+                  <th class="text-left">Product Name</th>
+                  <th class="text-center" style="width: 80px;">HSN/SAC</th>
+                  <th class="text-center" style="width: 80px;">Qty</th>
+                  <th class="text-right" style="width: 100px;">Rate</th>
+                  <th class="text-right" style="width: 120px;">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of nonGstProducts; let i = index">
+                  <td class="text-center">{{ i + 1 }}</td>
+                  <td class="text-left f-w-600">{{ item.productName }}</td>
+                  <td class="text-center text-muted">{{ item.hsnSac || '-' }}</td>
+                  <td class="text-center f-w-600">{{ item.productQuantity }}</td>
+                  <td class="text-right">{{ item.productPrice | amount }}</td>
+                  <td class="text-right f-w-600">{{ (item.productQuantity * item.productPrice) | amount }}</td>
+                </tr>
+                <tr *ngIf="nonGstProducts.length === 0">
+                  <td colspan="6" class="text-center text-muted py-2 f-s-12">No Non-GST products consolidated.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Single Invoice Calculation summary details -->
+        <div class="totals-panel p-20" *ngIf="invoiceType !== 'Mixed'">
+          <div class="totals-row m-b-10">
+            <span class="label text-muted">{{ (invoiceType === 'GST' || invoiceType === 'All Chalans GST') ? 'GST Gross' : 'Non-GST Gross' }}</span>
+            <span class="value f-w-600 text-dark">{{ productTotal | amount }}</span>
+          </div>
+
+          <ng-container *ngIf="invoiceType === 'GST' || invoiceType === 'All Chalans GST'">
+            <div class="totals-row m-b-10" *ngIf="invoiceType === 'All Chalans GST'">
+              <span class="label text-muted">Without GST Total</span>
+              <span class="value text-dark">{{ nonGstProductTotal | amount }}</span>
+            </div>
+            <div class="totals-row m-b-10">
+              <span class="label text-muted">CGST ({{ cgstPercentage }}%)</span>
+              <span class="value text-dark">{{ cgstAmount | amount }}</span>
+            </div>
+            <div class="totals-row m-b-10">
+              <span class="label text-muted">SGST ({{ sgstPercentage }}%)</span>
+              <span class="value text-dark">{{ sgstAmount | amount }}</span>
+            </div>
+          </ng-container>
+
+          <div class="totals-divider m-y-12"></div>
+
+          <div class="totals-row grand-total-box p-12 rounded">
+            <span class="label f-w-700 text-primary">Grand Total</span>
+            <span class="value f-w-800 text-primary f-s-18">{{ grandTotal | amount }}</span>
+          </div>
+        </div>
+
+        <!-- Mixed Invoice Calculation summary details -->
+        <div class="totals-panel p-20" *ngIf="invoiceType === 'Mixed'">
+          <!-- GST Sub-total Details -->
+          <div class="mixed-totals-section m-b-12 p-12 rounded bg-light-success-fade">
+            <div class="f-w-700 text-success f-s-12 m-b-8 d-flex align-items-center">
+              <i-tabler name="receipt-tax" class="icon-14 m-r-4"></i-tabler>
+              GST SECTION DETAILS:
+            </div>
+            <div class="totals-row m-b-6">
+              <span class="label text-muted f-s-12">GST Gross</span>
+              <span class="value f-w-600 text-dark f-s-12">{{ gstProductTotal | amount }}</span>
+            </div>
+            <div class="totals-row m-b-6">
+              <span class="label text-muted f-s-12">CGST ({{ cgstPercentage }}%)</span>
+              <span class="value text-dark f-s-12">{{ cgstAmount | amount }}</span>
+            </div>
+            <div class="totals-row m-b-6">
+              <span class="label text-muted f-s-12">SGST ({{ sgstPercentage }}%)</span>
+              <span class="value text-dark f-s-12">{{ sgstAmount | amount }}</span>
+            </div>
+            <div class="totals-row text-success f-w-700 f-s-12 border-top-dash p-t-6 m-t-4">
+              <span>GST Section Sub-Total:</span>
+              <span>{{ gstGrandTotal | amount }}</span>
+            </div>
+          </div>
+
+          <!-- Non-GST Details -->
+          <div class="mixed-totals-section m-b-12 p-12 rounded bg-light-secondary-fade">
+            <div class="f-w-700 text-secondary f-s-12 m-b-8 d-flex align-items-center">
+              <i-tabler name="receipt-off" class="icon-14 m-r-4"></i-tabler>
+              NON-GST SECTION DETAILS:
+            </div>
+            <div class="totals-row">
+              <span class="label text-muted f-s-12">Non-GST Gross</span>
+              <span class="value f-w-700 text-dark f-s-12">{{ nonGstProductTotal | amount }}</span>
+            </div>
+          </div>
+
+          <div class="totals-divider m-y-12"></div>
+
+          <div class="totals-row grand-total-box p-12 rounded">
+            <span class="label f-w-700 text-primary">Grand Total</span>
+            <span class="value f-w-800 text-primary f-s-18">{{ grandTotal | amount }}</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>

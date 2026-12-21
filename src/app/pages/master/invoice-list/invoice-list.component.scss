@@ -1,0 +1,98 @@
+$border-color: #e2e8f0;
+$text-dark: #1e293b;
+$text-muted: #64748b;
+
+.badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+  text-transform: none; /* Keep camel-casing */
+  letter-spacing: 0.5px;
+  display: inline-block;
+  
+  &.badge-gst {
+    background-color: #ecfdf4; /* Light green */
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+  }
+  
+  &.badge-nongst {
+    background-color: #fff7ed; /* Light orange */
+    color: #c2410c;
+    border: 1px solid #ffedd5;
+  }
+
+  &.badge-mixed {
+    background-color: #eff6ff; /* Light blue */
+    color: #1d4ed8;
+    border: 1px solid #dbeafe;
+  }
+
+  &.badge-overdue {
+    background-color: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+  }
+}
+
+.action-link {
+  a {
+    cursor: pointer;
+    color: $text-muted;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    
+    &:hover {
+      background-color: #f1f5f9;
+      color: $text-dark;
+    }
+  }
+}
+
+.menu-item {
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 13.5px;
+  color: #334155;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background-color: #f8fafc;
+  }
+
+  .d-flex {
+    align-items: center;
+  }
+}
+
+.text-danger {
+  color: #ef4444 !important;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th.mat-header-cell {
+    color: #475569;
+    font-size: 14px;
+    font-weight: 600;
+    border-bottom: 2px solid $border-color;
+  }
+
+  td.mat-cell {
+    font-size: 13.5px;
+    color: $text-dark;
+    border-bottom: 1px solid #f1f5f9;
+  }
+}

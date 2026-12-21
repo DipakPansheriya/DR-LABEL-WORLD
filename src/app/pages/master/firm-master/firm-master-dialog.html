@@ -1,0 +1,198 @@
+<h2 mat-dialog-title class="m-b-24 b-b-1 p-b-20"><strong>{{action}} Firm</strong></h2>
+<mat-dialog-content class="mat-typography" style="max-width: 600px" *ngIf="action !== 'Delete'; else elseTemplate">
+  <form [formGroup]="firmForm">
+    <div class="row">
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Header</mat-label>
+          <input type="text" matInput required formControlName="header" placeholder="Enter header">
+          <mat-hint *ngIf="firmForm.get('header')?.hasError('required') && firmForm.get('header')?.touched"
+            class="error-message error-color">
+            Header is required
+          </mat-hint>
+          <mat-hint *ngIf="firmForm.get('header')?.hasError('pattern') && firmForm.get('header')?.touched"
+            class="error-message error-color">
+            Please enter a valid name
+          </mat-hint>
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Sub Header</mat-label>
+          <input type="text" matInput required formControlName="subHeader" placeholder="Enter sub header"> <mat-hint
+            *ngIf="firmForm.get('subHeader')?.hasError('required') && firmForm.get('subHeader')?.touched"
+            class="error-message error-color">
+            Sub header is required
+          </mat-hint>
+          <mat-hint *ngIf="firmForm.get('subHeader')?.hasError('pattern') && firmForm.get('subHeader')?.touched"
+            class="error-message error-color">
+            Please enter a valid name
+          </mat-hint>
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Address</mat-label>
+          <input type="text" matInput required formControlName="address" placeholder="Enter address">
+          <mat-hint *ngIf="firmForm.get('address')?.hasError('required') && firmForm.get('address')?.touched"
+            class="error-message error-color">
+            Address is required
+          </mat-hint>
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Mobile No</mat-label>
+          <input type="number" matInput onKeyPress="if(this.value.length==10) return false;" required
+            formControlName="mobileNO" placeholder="Enter mobile no" min="0">
+          <mat-hint *ngIf="firmForm.get('mobileNO')?.hasError('required') && firmForm.get('mobileNO')?.touched"
+            class="error-message error-color">
+            Mobile no is required
+          </mat-hint>
+          <mat-hint *ngIf="firmForm.get('mobileNO')?.hasError('pattern') && firmForm.get('mobileNO')?.touched"
+            class="error-message error-color">
+            Please enter a valid 10-digit
+          </mat-hint>
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>GST No</mat-label>
+          <input type="text" matInput formControlName="GSTNo" placeholder="Enter GST no">
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Pan No</mat-label>
+          <input type="text" matInput formControlName="panNo" placeholder="Enter pan no">
+        </mat-form-field>
+      </div>
+
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Personal Mobile No</mat-label>
+          <input type="number" matInput onKeyPress="if(this.value.length==10) return false;"
+            formControlName="personalMobileNo" placeholder="Enter personal mobile no" min="0">
+          <mat-hint
+            *ngIf="firmForm.get('personalMobileNo')?.hasError('required') && firmForm.get('personalMobileNo')?.touched"
+            class="error-message error-color">
+            Mobile no is required
+          </mat-hint>
+          <mat-hint
+            *ngIf="firmForm.get('personalMobileNo')?.hasError('pattern') && firmForm.get('personalMobileNo')?.touched"
+            class="error-message error-color">
+            Please enter a valid 10-digit
+          </mat-hint>
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Email</mat-label>
+          <input type="text" matInput formControlName="email" placeholder="Enter email">
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Bank Name</mat-label>
+          <input type="text" matInput formControlName="bankName" placeholder="Enter bank name">
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Bank IFSC</mat-label>
+          <input type="text" matInput formControlName="ifscCode" placeholder="Enter bank IFSC">
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Bank Account No</mat-label>
+          <input type="number" matInput formControlName="bankAccountNo" placeholder="Enter bank account no" min="0">
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>CGST Percentage</mat-label>
+          <input type="number" matInput formControlName="cgstPercentage" placeholder="Enter CGST percentage" min="0">
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>SGST Percentage</mat-label>
+          <input type="number" matInput formControlName="sgstPercentage" placeholder="Enter SGST percentage" min="0">
+        </mat-form-field>
+      </div>
+
+      <!-- Branch Name -->
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Branch Name</mat-label>
+          <input type="text" matInput formControlName="branchName" placeholder="e.g. Surat Branch, Head Office" maxlength="100">
+          <mat-hint align="end">{{ firmForm.get('branchName')?.value?.length || 0 }}/100</mat-hint>
+        </mat-form-field>
+      </div>
+
+      <!-- Declaration -->
+      <div class="col-12">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Declaration</mat-label>
+          <textarea matInput formControlName="declaration" placeholder="Enter declaration text to display on PDF" rows="3" maxlength="1000"></textarea>
+          <mat-hint>Displayed in the Declaration section of every PDF invoice.</mat-hint>
+          <mat-hint align="end">{{ firmForm.get('declaration')?.value?.length || 0 }}/1000</mat-hint>
+        </mat-form-field>
+      </div>
+
+      <!-- Terms & Conditions -->
+      <div class="col-12 m-t-10">
+        <p class="f-w-600 m-b-4" style="font-size:13px;">Terms &amp; Conditions <span style="font-weight:400;font-size:11px;color:#888;">(up to 5, displayed on Invoice PDF)</span></p>
+      </div>
+      <div class="col-12">
+        <mat-form-field appearance="outline" class="w-100 m-t-4">
+          <mat-label>Term 1</mat-label>
+          <input type="text" matInput formControlName="term1" placeholder="e.g. Goods once sold will not be taken back." maxlength="200">
+          <mat-hint align="end">{{ firmForm.get('term1')?.value?.length || 0 }}/200</mat-hint>
+        </mat-form-field>
+      </div>
+      <div class="col-12">
+        <mat-form-field appearance="outline" class="w-100 m-t-4">
+          <mat-label>Term 2</mat-label>
+          <input type="text" matInput formControlName="term2" placeholder="e.g. Payment due within 30 days." maxlength="200">
+          <mat-hint align="end">{{ firmForm.get('term2')?.value?.length || 0 }}/200</mat-hint>
+        </mat-form-field>
+      </div>
+      <div class="col-12">
+        <mat-form-field appearance="outline" class="w-100 m-t-4">
+          <mat-label>Term 3</mat-label>
+          <input type="text" matInput formControlName="term3" placeholder="e.g. Subject to Ahmedabad jurisdiction." maxlength="200">
+          <mat-hint align="end">{{ firmForm.get('term3')?.value?.length || 0 }}/200</mat-hint>
+        </mat-form-field>
+      </div>
+      <div class="col-12">
+        <mat-form-field appearance="outline" class="w-100 m-t-4">
+          <mat-label>Term 4</mat-label>
+          <input type="text" matInput formControlName="term4" placeholder="e.g. Interest may be charged on overdue payments." maxlength="200">
+          <mat-hint align="end">{{ firmForm.get('term4')?.value?.length || 0 }}/200</mat-hint>
+        </mat-form-field>
+      </div>
+      <div class="col-12">
+        <mat-form-field appearance="outline" class="w-100 m-t-4">
+          <mat-label>Term 5</mat-label>
+          <input type="text" matInput formControlName="term5" placeholder="e.g. Please verify goods at the time of delivery." maxlength="200">
+          <mat-hint align="end">{{ firmForm.get('term5')?.value?.length || 0 }}/200</mat-hint>
+        </mat-form-field>
+      </div>
+
+    </div>
+  </form>
+</mat-dialog-content>
+<mat-divider></mat-divider>
+<mat-dialog-actions class="p-24 justify-content-end">
+  <button mat-stroked-button color="warn" mat-dialog-close>Cancel</button>
+  <button mat-flat-button [disabled]="action !=='Delete' && !firmForm.valid" color="primary" (click)="doAction();">
+    {{action}}
+  </button>
+</mat-dialog-actions>
+<ng-template #elseTemplate>
+  <div class="p-x-24">
+    <p>Sure to delete <span class="f-w-600">{{local_data.Name}}</span> ?</p>
+  </div>
+</ng-template>

@@ -1,0 +1,219 @@
+<mat-card class="cardWithShadow">
+  <mat-card-content class="p-24">
+    <div class="row align-items-center">
+      <!-- Date Range Filter -->
+      <div class="col-12 col-sm-6 col-md-3">
+        <mat-form-field appearance="outline" class="w-100 hide-hint">
+          <mat-label>Date Range</mat-label>
+          <mat-date-range-input [rangePicker]="picker" [formGroup]="dateRangeForm">
+            <input matStartDate placeholder="Start date" formControlName="start" />
+            <input matEndDate placeholder="End date" formControlName="end" />
+          </mat-date-range-input>
+          <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+          <mat-date-range-picker #picker></mat-date-range-picker>
+        </mat-form-field>
+      </div>
+
+      <!-- Purchase Party Filter -->
+      <div class="col-12 col-sm-6 col-md-3">
+        <mat-form-field appearance="outline" class="w-100 hide-hint">
+          <mat-label>Purchase Party</mat-label>
+          <mat-select
+            (selectionChange)="partyChange($event)"
+            [value]="selectedPartyId"
+            [disableOptionCentering]="true"
+            placeholder="All Suppliers"
+          >
+            <div class="p-x-12 p-y-8">
+              <mat-form-field appearance="outline" class="w-100 hide-hint">
+                <input
+                  type="text"
+                  placeholder="Search Supplier..."
+                  matInput
+                  [(ngModel)]="searchTerm"
+                  (ngModelChange)="filterPartyList()"
+                  (click)="$event.stopPropagation()"
+                  autocomplete="off"
+                  [ngModelOptions]="{ standalone: true }"
+                />
+              </mat-form-field>
+            </div>
+            <mat-option value="">All Purchase Parties</mat-option>
+            <ng-container *ngIf="filteredPartyList.length > 0; else noParties">
+              <mat-option [value]="item.id" *ngFor="let item of filteredPartyList">
+                {{ item.partyName }}
+              </mat-option>
+            </ng-container>
+            <ng-template #noParties>
+              <mat-option disabled>No suppliers found</mat-option>
+            </ng-template>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <!-- Text Search -->
+      <div class="col-12 col-sm-6 col-md-3">
+        <mat-form-field appearance="outline" class="w-100 hide-hint">
+          <mat-label>Search Bill</mat-label>
+          <input
+            matInput
+            placeholder="Bill No, Supplier, Amount..."
+            (keyup)="applyFilter($any($event.target).value)"
+          />
+          <mat-icon matSuffix>
+            <i-tabler name="search" class="icon-20"></i-tabler>
+          </mat-icon>
+        </mat-form-field>
+      </div>
+
+      <!-- Add Button -->
+      <div class="col-12 col-sm-6 col-md-3 d-flex justify-content-end">
+        <button
+          mat-flat-button
+          color="primary"
+          (click)="openBillDialog('Add', {})"
+        >
+          Add Purchase Bill
+        </button>
+      </div>
+    </div>
+  </mat-card-content>
+</mat-card>
+
+<div class="row m-t-16">
+  <div class="col-12 col-sm-4 m-b-16">
+    <div class="stat-card stat-card--total">
+      <div class="stat-card__icon-wrap">
+        <i-tabler name="file-invoice" class="icon-24"></i-tabler>
+      </div>
+      <div class="stat-card__body">
+        <div class="stat-card__label">Total Purchase Amount</div>
+        <div class="stat-card__value">{{ totalPurchaseAmount | amount }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<mat-card class="cardWithShadow">
+  <mat-card-content class="p-24">
+    <div class="table-responsive">
+      <table mat-table [dataSource]="dataSource" class="w-100">
+        <ng-container matColumnDef="srNo">
+          <th mat-header-cell *matHeaderCellDef class="f-s-15 f-w-600">SR No</th>
+          <td mat-cell *matCellDef="let element; let i = index">{{ i + 1 }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="billNo">
+          <th mat-header-cell *matHeaderCellDef class="f-s-15 f-w-600">
+            Bill No
+          </th>
+          <td mat-cell *matCellDef="let element" class="f-s-14 f-w-600">
+            {{ element.billNo }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="billDate">
+          <th mat-header-cell *matHeaderCellDef class="f-s-15 f-w-600">
+            Bill Date
+          </th>
+          <td mat-cell *matCellDef="let element" class="f-s-14">
+            {{ convertTimestampToDate(element.billDate) | date : 'dd/MM/yyyy' }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="purchasePartyName">
+          <th mat-header-cell *matHeaderCellDef class="f-s-15 f-w-600">
+            Purchase Party
+          </th>
+          <td mat-cell *matCellDef="let element" class="f-s-14">
+            {{ element.purchasePartyName }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="itemCount">
+          <th mat-header-cell *matHeaderCellDef class="f-s-15 f-w-600">
+            Items
+          </th>
+          <td mat-cell *matCellDef="let element" class="f-s-14">
+            {{ element.products?.length || 0 }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="grandTotal">
+          <th mat-header-cell *matHeaderCellDef class="f-s-15 f-w-600">
+            Grand Total
+          </th>
+          <td mat-cell *matCellDef="let element" class="f-s-14 f-w-600">
+            {{ element.grandTotal | amount }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="action">
+          <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">Action</th>
+          <td mat-cell *matCellDef="let element" class="action-link">
+            <a [matMenuTriggerFor]="menu">
+              <i-tabler name="dots-vertical" class="icon-18"></i-tabler>
+            </a>
+            <mat-menu #menu="matMenu">
+              <ng-container>
+                <div class="menu-item" (click)="openBillDialog('Edit', element)">
+                  <div class="d-flex">
+                    <div>
+                      <i-tabler name="edit" class="icon-18"></i-tabler>
+                    </div>
+                    <div>
+                      <span class="m-l-10">Edit</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="menu-item" (click)="downloadPDF(element)">
+                  <div class="d-flex">
+                    <div>
+                      <i-tabler name="download" class="icon-18"></i-tabler>
+                    </div>
+                    <div>
+                      <span class="m-l-10">Download PDF</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="menu-item" (click)="printPDF(element)">
+                  <div class="d-flex">
+                    <div>
+                      <i-tabler name="printer" class="icon-18"></i-tabler>
+                    </div>
+                    <div>
+                      <span class="m-l-10">Print PDF</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="menu-item" (click)="openBillDialog('Delete', element)">
+                  <div class="d-flex">
+                    <div>
+                      <i-tabler name="trash" class="icon-18 text-danger"></i-tabler>
+                    </div>
+                    <div>
+                      <span class="m-l-10 text-danger">Delete</span>
+                    </div>
+                  </div>
+                </div>
+              </ng-container>
+            </mat-menu>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        <tr class="mat-row" style="text-align: center" *matNoDataRow>
+          <td class="mat-cell" [attr.colspan]="displayedColumns.length">
+            No purchase bills found
+          </td>
+        </tr>
+      </table>
+
+      <mat-paginator
+        [pageSizeOptions]="[5, 10, 20]"
+        showFirstLastButtons
+      ></mat-paginator>
+    </div>
+  </mat-card-content>
+</mat-card>

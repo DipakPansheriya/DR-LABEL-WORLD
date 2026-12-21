@@ -1,0 +1,142 @@
+<h2 mat-dialog-title class="m-b-24 b-b-1 p-b-20">{{action}} Party</h2>
+<mat-dialog-content class="mat-typography" *ngIf="action !== 'Delete'; else elseTemplate" style="max-width: 600px">
+  <form [formGroup]="partyForm">
+    <div class="row">
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>First Name</mat-label>
+          <input type="text" matInput required formControlName="firstName" placeholder="Enter first name">
+          <mat-hint *ngIf="partyForm.get('firstName')?.hasError('required') && partyForm.get('firstName')?.touched"
+            class="error-message error-color">
+            First name is required
+          </mat-hint>
+          <mat-hint *ngIf="partyForm.get('firstName')?.hasError('pattern') && partyForm.get('firstName')?.touched"
+            class="error-message error-color">
+            Please enter valid name
+          </mat-hint>
+        </mat-form-field>
+      </div>
+      <!-- <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Last Name</mat-label>
+          <input type="text" matInput formControlName="lastName" placeholder="Enter first name">
+        </mat-form-field>
+      </div> -->
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Party Address</mat-label>
+          <input type="text" matInput required formControlName="partyAddress" placeholder="Enter party firm address">
+          <mat-hint *ngIf="partyForm.get('partyAddress')?.hasError('required') && partyForm.get('partyAddress')?.touched"
+            class="error-message error-color">
+            Party address is required
+          </mat-hint>
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Party Mobile</mat-label>
+          <input type="number" matInput required onKeyPress="if(this.value.length==10) return false;"
+            formControlName="partyMobile" placeholder="Enter party mobile" min="0">
+          <mat-hint *ngIf="partyForm.get('partyMobile')?.hasError('required') && partyForm.get('partyMobile')?.touched"
+            class="error-message error-color">
+            Mobile no is required
+          </mat-hint>
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>GST Number</mat-label>
+          <input type="text" matInput formControlName="gstNumber" placeholder="Enter GST number">
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Chalan No Series</mat-label>
+          <input type="text" matInput formControlName="chalanNoSeries" placeholder="Enter chalan no series">
+          <!-- <mat-hint
+            *ngIf="partyForm.get('chalanNoSeries')?.hasError('required') && partyForm.get('chalanNoSeries')?.touched"
+            class="error-message error-color">
+            Chalan no series is required
+          </mat-hint> -->
+        </mat-form-field>
+      </div>
+      <!-- <div class="col-6" *ngIf="action !== 'Edit'">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Select Color</mat-label>
+          <mat-select #dropdown required formControlName="partyColorCode" placeholder="Select color">
+            <mat-option [value]="item" *ngFor="let item of colorCode">
+              <div style="display: flex;">
+                <div style="width: 20px; height: 20px;border-radius: 10px;" [style.background-color]="item.bgColor">
+                </div>
+                <div style="margin-left: 10px;">
+                  {{ item.bgColor }}
+                </div>
+              </div>
+            </mat-option>
+          </mat-select>
+          <mat-hint
+                      *ngIf="partyForm.get('partyColorCode')?.hasError('required') && partyForm.get('partyColorCode')?.touched"
+                      class="error-message error-color">
+                      Party color code is required
+                    </mat-hint>
+        </mat-form-field>
+      </div> -->
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Party Khata No</mat-label>
+          <input type="number" matInput 
+            formControlName="partyKhataNo" placeholder="Enter party khata No" min="0">
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Party GST Type</mat-label>
+          <mat-select formControlName="partyGstType" placeholder="Select GST Type" required>
+            <mat-option value="GST Party">GST Party</mat-option>
+            <mat-option value="Non-GST Party">Non-GST Party</mat-option>
+          </mat-select>
+          <mat-hint *ngIf="partyForm.get('partyGstType')?.hasError('required') && partyForm.get('partyGstType')?.touched"
+            class="error-message error-color">
+            Party GST type is required
+          </mat-hint>
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Payment Condition (Days)</mat-label>
+          <input type="number" matInput formControlName="paymentConditionDays" placeholder="Enter days (e.g. 20)" min="0">
+          <mat-hint *ngIf="(partyForm.get('paymentConditionDays')?.hasError('min') || partyForm.get('paymentConditionDays')?.hasError('pattern')) && partyForm.get('paymentConditionDays')?.touched"
+            class="error-message error-color">
+            Enter valid non-negative integer days
+          </mat-hint>
+        </mat-form-field>
+      </div>
+      <div class="col-12">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Full Delivery Address</mat-label>
+          <textarea matInput rows="3" formControlName="deliveryAddress" placeholder="Enter complete delivery address"></textarea>
+        </mat-form-field>
+      </div>
+    </div>
+  </form>
+</mat-dialog-content>
+<mat-divider></mat-divider>
+<mat-dialog-actions class="p-24 justify-content-end">
+  <button mat-stroked-button color="warn" mat-dialog-close>Cancel</button>
+  <button mat-flat-button [mat-dialog-close]="true" [disabled]="action !== 'Delete' && partyForm.invalid"
+    color="primary" (click)="doAction();">
+    {{action}}
+  </button>
+</mat-dialog-actions>
+<ng-template #elseTemplate>
+  <div class="p-x-24">
+    <p>Sure to delete <span class="f-w-600">{{local_data.Name}}</span> ?</p>
+  </div>
+  <mat-divider></mat-divider>
+  <!-- <div mat-dialog-actions class="p-x-24 p-b-24 m-t-10 justify-content-end">
+    <button mat-button (click)="doAction()" mat-flat-button color="warn">
+      {{action}}
+    </button>
+    <button mat-stroked-button color="warn" (click)="closeDialog()" class="m-l-8">Cancel</button>
+  </div> -->
+</ng-template>

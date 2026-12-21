@@ -1,0 +1,345 @@
+<h2 mat-dialog-title class="dialog-title-bar">
+  <span class="dialog-title-left">
+    <i-tabler name="file-invoice" class="icon-22 title-icon"></i-tabler>
+    <span class="f-w-700">{{ action }} Purchase Bill</span>
+  </span>
+  <button mat-icon-button (click)="closeDialog()" class="close-btn">
+    <i-tabler name="x" class="icon-18"></i-tabler>
+  </button>
+</h2>
+
+<mat-dialog-content
+  class="mat-typography custom-dialog-content"
+  *ngIf="action !== 'Delete'; else deleteTemplate"
+>
+  <form [formGroup]="billForm" class="dialog-form" (keydown.enter)="$event.preventDefault()">
+    <!-- Section 1: Supplier & Bill Details -->
+    <div class="section-card m-b-16">
+      <div class="section-header">
+        <i-tabler name="building-store" class="icon-18 section-icon"></i-tabler>
+        <span class="section-title">Supplier &amp; Bill Details</span>
+      </div>
+      <div class="section-body">
+        <div class="row align-items-center">
+          <div class="col-md-5 col-sm-12">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Purchase Party <span class="req">*</span></mat-label>
+              <mat-select
+                formControlName="purchasePartyId"
+                (selectionChange)="onPartyChange($event)"
+                [disableOptionCentering]="true"
+                placeholder="Select Purchase Party"
+              >
+                <div class="p-x-12 p-y-8">
+                  <mat-form-field appearance="outline" class="w-100 hide-hint compact-field">
+                    <input
+                      type="text"
+                      placeholder="Search Supplier..."
+                      matInput
+                      [(ngModel)]="searchPartyTerm"
+                      (ngModelChange)="filterPartyList()"
+                      (click)="$event.stopPropagation()"
+                      autocomplete="off"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                    <mat-icon matSuffix><i-tabler name="search" class="icon-16"></i-tabler></mat-icon>
+                  </mat-form-field>
+                </div>
+                <ng-container *ngIf="filteredPartyList.length > 0; else noSuppliers">
+                  <mat-option [value]="item.id" *ngFor="let item of filteredPartyList">
+                    {{ item.partyName }}
+                  </mat-option>
+                </ng-container>
+                <ng-template #noSuppliers>
+                  <mat-option disabled>No purchase parties found</mat-option>
+                </ng-template>
+              </mat-select>
+              <mat-hint
+                *ngIf="billForm.get('purchasePartyId')?.hasError('required') && billForm.get('purchasePartyId')?.touched"
+                class="error-color"
+              >
+                Purchase Party is required
+              </mat-hint>
+            </mat-form-field>
+          </div>
+
+          <div class="col-md-3 col-sm-6">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Purchase Bill No <span class="req">*</span></mat-label>
+              <input
+                type="text"
+                matInput
+                required
+                formControlName="billNo"
+                placeholder="Enter Bill No"
+              />
+              <mat-hint
+                *ngIf="billForm.get('billNo')?.hasError('required') && billForm.get('billNo')?.touched"
+                class="error-color"
+              >
+                Bill Number is required
+              </mat-hint>
+            </mat-form-field>
+          </div>
+
+          <div class="col-md-4 col-sm-6">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Purchase Bill Date <span class="req">*</span></mat-label>
+              <input
+                matInput
+                [matDatepicker]="billDatePicker"
+                formControlName="billDate"
+                placeholder="DD/MM/YYYY"
+              />
+              <mat-datepicker-toggle matSuffix [for]="billDatePicker"></mat-datepicker-toggle>
+              <mat-datepicker #billDatePicker></mat-datepicker>
+              <mat-hint
+                *ngIf="billForm.get('billDate')?.hasError('required') && billForm.get('billDate')?.touched"
+                class="error-color"
+              >
+                Bill Date is required
+              </mat-hint>
+            </mat-form-field>
+          </div>
+
+          <div class="col-12 m-t-12" *ngIf="firmList.length > 1">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Firm</mat-label>
+              <mat-select formControlName="firmId" placeholder="Select Firm">
+                <mat-option [value]="f.id" *ngFor="let f of firmList">{{ f.header }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <div class="col-12 m-t-12">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Remarks (Optional)</mat-label>
+              <input
+                type="text"
+                matInput
+                formControlName="remarks"
+                placeholder="Optional note or reference"
+              />
+            </mat-form-field>
+          </div>
+        </div>
+
+        <!-- Selected Supplier Info Banner -->
+        <div class="selected-party-banner m-t-14 p-12 rounded" *ngIf="selectedPartyData">
+          <div class="d-flex align-items-center text-primary f-w-600 f-s-13 m-b-4">
+            <i-tabler name="info-circle" class="icon-16 m-r-6 d-flex"></i-tabler>
+            Selected Supplier Details:
+          </div>
+          <div class="f-s-12 text-muted">
+            <strong>Name:</strong> {{ selectedPartyData.partyName }} &bull;
+            <strong>Address:</strong> {{ selectedPartyData.partyAddress || 'N/A' }} &bull;
+            <strong>Mobile:</strong> {{ selectedPartyData.partyMobile || 'N/A' }}
+            <span *ngIf="selectedPartyData.gstNumber">
+              &bull; <strong>GSTIN:</strong> {{ selectedPartyData.gstNumber }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Add Product Item -->
+    <div class="section-card m-b-16">
+      <div class="section-header">
+        <i-tabler name="shopping-cart-plus" class="icon-18 section-icon"></i-tabler>
+        <span class="section-title">
+          {{ editingProductIndex !== null ? 'Edit Product Item' : 'Add Product Item' }}
+        </span>
+      </div>
+      <div class="section-body">
+        <div class="row align-items-center">
+          <div class="col-md-4 col-sm-12">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Product</mat-label>
+              <mat-select
+                [(ngModel)]="entryProduct"
+                [ngModelOptions]="{ standalone: true }"
+                [compareWith]="compareProducts"
+                (selectionChange)="onEntryProductChange($event)"
+                [disableOptionCentering]="true"
+                placeholder="Select Product"
+              >
+                <div class="p-x-12 p-y-8">
+                  <mat-form-field appearance="outline" class="w-100 hide-hint compact-field">
+                    <input
+                      type="text"
+                      placeholder="Search Product..."
+                      matInput
+                      [(ngModel)]="searchProductTerm"
+                      (ngModelChange)="filterProductList()"
+                      (click)="$event.stopPropagation()"
+                      autocomplete="off"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                  </mat-form-field>
+                </div>
+                <ng-container *ngIf="filteredProductList.length > 0; else noProds">
+                  <mat-option [value]="prod" *ngFor="let prod of filteredProductList">
+                    {{ prod.productName }}
+                  </mat-option>
+                </ng-container>
+                <ng-template #noProds>
+                  <mat-option disabled>No products found</mat-option>
+                </ng-template>
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <div class="col-md-2 col-sm-4">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>HSN/SAC</mat-label>
+              <input
+                type="text"
+                matInput
+                [(ngModel)]="entryHsn"
+                [ngModelOptions]="{ standalone: true }"
+                placeholder="HSN/SAC"
+              />
+            </mat-form-field>
+          </div>
+
+          <div class="col-md-2 col-sm-4">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Quantity</mat-label>
+              <input
+                #quantityInput
+                type="number"
+                matInput
+                min="0"
+                [(ngModel)]="entryQuantity"
+                [ngModelOptions]="{ standalone: true }"
+                (keydown.enter)="focusRateInput()"
+                placeholder="Qty"
+              />
+            </mat-form-field>
+          </div>
+
+          <div class="col-md-2 col-sm-4">
+            <mat-form-field appearance="outline" class="w-100 hide-hint">
+              <mat-label>Purchase Rate</mat-label>
+              <input
+                #rateInput
+                type="number"
+                matInput
+                min="0"
+                [(ngModel)]="entryRate"
+                [ngModelOptions]="{ standalone: true }"
+                (keydown.enter)="addOrUpdateProduct()"
+                placeholder="Rate"
+              />
+            </mat-form-field>
+          </div>
+
+          <div class="col-md-2 col-sm-12 d-flex justify-content-end">
+            <button
+              type="button"
+              mat-flat-button
+              color="primary"
+              class="w-100"
+              [disabled]="!entryProduct || !entryQuantity || entryQuantity <= 0 || !entryRate || entryRate <= 0"
+              (click)="addOrUpdateProduct()"
+            >
+              {{ editingProductIndex !== null ? 'Update' : 'Add Item' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="f-s-12 text-muted m-t-8" *ngIf="currentLineAmount > 0">
+          Line Amount: <strong>{{ currentLineAmount | amount }}</strong>
+        </div>
+
+        <!-- Added Items Table -->
+        <div class="table-responsive m-t-16" *ngIf="productsTableDataSource.data.length > 0">
+          <table mat-table [dataSource]="productsTableDataSource" class="w-100">
+            <ng-container matColumnDef="srNo">
+              <th mat-header-cell *matHeaderCellDef>Sr</th>
+              <td mat-cell *matCellDef="let element; let i = index">{{ i + 1 }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="productName">
+              <th mat-header-cell *matHeaderCellDef>Product</th>
+              <td mat-cell *matCellDef="let element" class="f-w-600">{{ element.productName }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="hsnSac">
+              <th mat-header-cell *matHeaderCellDef>HSN/SAC</th>
+              <td mat-cell *matCellDef="let element">{{ element.hsnSac || '-' }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="quantity">
+              <th mat-header-cell *matHeaderCellDef>Qty</th>
+              <td mat-cell *matCellDef="let element">{{ element.quantity }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="purchaseRate">
+              <th mat-header-cell *matHeaderCellDef>Rate</th>
+              <td mat-cell *matCellDef="let element">{{ element.purchaseRate | amount }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="amount">
+              <th mat-header-cell *matHeaderCellDef>Amount</th>
+              <td mat-cell *matCellDef="let element" class="f-w-600">{{ element.amount | amount }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>Action</th>
+              <td mat-cell *matCellDef="let element; let i = index">
+                <a class="m-r-8 cursor-pointer" (click)="editProductRow(i)" matTooltip="Edit">
+                  <i-tabler name="edit" class="icon-16"></i-tabler>
+                </a>
+                <a class="cursor-pointer" (click)="deleteProductRow(i)" matTooltip="Remove">
+                  <i-tabler name="trash" class="icon-16"></i-tabler>
+                </a>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+          </table>
+        </div>
+
+        <!-- Totals Summary -->
+        <div class="totals-summary m-t-16" *ngIf="productsTableDataSource.data.length > 0">
+          <div class="d-flex justify-content-between m-b-4">
+            <span class="text-muted">Subtotal:</span>
+            <span class="f-w-600">{{ subTotal | amount }}</span>
+          </div>
+          <div class="d-flex justify-content-between f-s-16 f-w-700 text-primary">
+            <span>Grand Total:</span>
+            <span>{{ grandTotal | amount }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</mat-dialog-content>
+
+<ng-template #deleteTemplate>
+  <mat-dialog-content class="mat-typography">
+    <p class="m-t-8">
+      Sure to delete Purchase Bill
+      <span class="f-w-600">{{ local_data?.billNo }}</span>?
+    </p>
+  </mat-dialog-content>
+</ng-template>
+
+<mat-divider></mat-divider>
+
+<mat-dialog-actions class="p-20 justify-content-end">
+  <button mat-stroked-button (click)="closeDialog()">Cancel</button>
+  <button
+    mat-flat-button
+    [color]="action === 'Delete' ? 'warn' : 'primary'"
+    [disabled]="
+      action !== 'Delete' &&
+      (billForm.invalid || productsFormArray.length === 0)
+    "
+    (click)="doAction()"
+  >
+    {{ action === 'Add' ? 'Save Purchase Bill' : action }}
+  </button>
+</mat-dialog-actions>

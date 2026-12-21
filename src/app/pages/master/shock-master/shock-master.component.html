@@ -1,0 +1,82 @@
+<mat-card class="cardWithShadow">
+    <mat-card-content class="p-24">
+      <div class="row justify-content-between">
+        <div class="col-lg-4">
+          <mat-form-field appearance="outline" class="w-100 hide-hint">
+            <mat-label>Shock</mat-label>
+            <input matInput placeholder="Search Order" (keyup)="applyFilter($any($event.target).value)">
+            <mat-icon matSuffix>
+              <i-tabler name="search" class="icon-20"></i-tabler>
+            </mat-icon>
+          </mat-form-field>
+        </div>
+        <div class="col-lg-4 d-flex align-items-center justify-content-end margintop">
+          <button mat-flat-button color="primary" (click)="addDesign('Add', {})">
+            Add Shock
+          </button>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+  <mat-card class="cardWithShadow">
+    <mat-card-content class="p-24">
+      <div class="table-responsive">
+        <table mat-table [dataSource]="dataSource" class="w-100">
+          <ng-container matColumnDef="srNo">
+            <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">Sr No</th>
+            <td mat-cell *matCellDef="let element; let i = index">{{ i + 1 }}</td>
+          </ng-container>
+  
+          <ng-container matColumnDef="ShockName">
+            <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">
+                Product Name
+            </th>
+            <td mat-cell *matCellDef="let element" class="f-s-14">
+                {{getProduct(element.productId)}}
+
+            </td>
+          </ng-container>
+  
+          <ng-container matColumnDef="ShockDate">
+            <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">
+                Shock Date
+            </th>
+            <td mat-cell *matCellDef="let element" class="f-s-14">
+                {{convertTimestampToDate(element.shockDate) | date : "mediumDate"}}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="TotalShock">
+            <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">
+                Total Shock
+            </th>
+            <td mat-cell *matCellDef="let element" class="f-s-14">
+              {{element.totalShock}}
+            </td>
+          </ng-container>
+  
+          <ng-container matColumnDef="action">
+            <th mat-header-cell *matHeaderCellDef class="f-s-16 f-w-600">
+              Action
+            </th>
+            <td mat-cell *matCellDef="let element" class="action-link">
+              <!-- <a class="m-r-10 cursor-pointer"><i-tabler name="edit" (click)="addDesign('Edit', element)"
+                  class="icon-18"></i-tabler></a> -->
+              <a class="m-r-10 cursor-pointer">
+                <i-tabler name="trash" (click)="addDesign('Delete', element)" class="icon-18"></i-tabler>
+              </a>
+            </td>
+          </ng-container>
+  
+          <tr mat-header-row *matHeaderRowDef="orderColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: orderColumns"></tr>
+          <tr class="mat-row" style="text-align: center;" *matNoDataRow>
+            <td class="mat-cell" [attr.colspan]="orderColumns.length">
+              No record found
+            </td>
+          </tr>
+        </table>
+        <mat-paginator [pageSizeOptions]="[5, 10, 20]" showFirstLastButtons></mat-paginator>
+      </div>
+    </mat-card-content>
+  </mat-card>
