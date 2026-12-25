@@ -322,20 +322,35 @@
         </div>
 
         <!-- Totals Summary -->
+        <div
+          *ngIf="isGstEnabled && !gstSummary.valid"
+          class="p-12 m-t-12 rounded"
+          style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13px;"
+        >
+          {{ gstSummary.errorMessage }}
+        </div>
         <div class="totals-summary m-t-16" *ngIf="productsTableDataSource.data.length > 0">
           <div class="d-flex justify-content-between m-b-4">
             <span class="text-muted">Subtotal:</span>
             <span class="f-w-600">{{ subTotal | amount }}</span>
           </div>
-          <ng-container *ngIf="isGstEnabled">
-            <div class="d-flex justify-content-between m-b-4">
-              <span class="text-muted">CGST ({{ cgstPercentage }}%):</span>
-              <span class="f-w-600">{{ cgstAmount | amount }}</span>
-            </div>
-            <div class="d-flex justify-content-between m-b-4">
-              <span class="text-muted">SGST ({{ sgstPercentage }}%):</span>
-              <span class="f-w-600">{{ sgstAmount | amount }}</span>
-            </div>
+          <ng-container *ngIf="isGstEnabled && gstSummary.valid">
+            <ng-container *ngIf="gstSummary.gstTaxType === 'IGST'; else qCgstSgst">
+              <div class="d-flex justify-content-between m-b-4">
+                <span class="text-muted">IGST ({{ igstPercentage }}%):</span>
+                <span class="f-w-600">{{ igstAmount | amount }}</span>
+              </div>
+            </ng-container>
+            <ng-template #qCgstSgst>
+              <div class="d-flex justify-content-between m-b-4">
+                <span class="text-muted">CGST ({{ cgstPercentage }}%):</span>
+                <span class="f-w-600">{{ cgstAmount | amount }}</span>
+              </div>
+              <div class="d-flex justify-content-between m-b-4">
+                <span class="text-muted">SGST ({{ sgstPercentage }}%):</span>
+                <span class="f-w-600">{{ sgstAmount | amount }}</span>
+              </div>
+            </ng-template>
           </ng-container>
           <div class="d-flex justify-content-between f-s-16 f-w-700 text-primary">
             <span>Grand Total:</span>
@@ -365,7 +380,7 @@
     [color]="action === 'Delete' ? 'warn' : 'primary'"
     [disabled]="
       action !== 'Delete' &&
-      (quotationForm.invalid || productsFormArray.length === 0)
+      (quotationForm.invalid || productsFormArray.length === 0 || (isGstEnabled && !gstSummary.valid))
     "
     (click)="doAction()"
   >

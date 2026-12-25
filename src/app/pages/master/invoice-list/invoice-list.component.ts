@@ -4,6 +4,7 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableDataSource } from '@angular/material/table';
 import { FirebaseCollectionService } from 'src/app/services/firebase-collection.service';
+import { LedgerService } from 'src/app/services/ledger.service';
 import { Timestamp } from 'firebase/firestore';
 import { roundAmount, formatPdfCurrency } from 'src/app/pipe/amount.pipe';
 import { FormBuilder, FormGroup } from '@angular/forms';
@@ -66,6 +67,7 @@ export class InvoiceListComponent implements OnInit {
   constructor(
     private dialog: MatDialog,
     private firebaseCollectionService: FirebaseCollectionService,
+    private ledgerService: LedgerService,
     private fb: FormBuilder,
     private snackBar: MatSnackBar
   ) {
@@ -411,7 +413,8 @@ export class InvoiceListComponent implements OnInit {
 
     dialogRef.afterClosed().subscribe((confirmed) => {
       if (confirmed) {
-        this.firebaseCollectionService.deleteDocument('CompanyList', invoice.id, 'InvoiceList').then(() => {
+        this.firebaseCollectionService.deleteDocument('CompanyList', invoice.id, 'InvoiceList').then(async () => {
+          await this.ledgerService.softDeleteInvoiceLedgerEntry(invoice.id);
           this.getInvoiceData();
         });
       }
@@ -954,11 +957,17 @@ export class InvoiceListComponent implements OnInit {
     // ── Calculate Totals Box ───────────────────────────────────────────────────
     const isGstInvoice = invType === 'GST' || invType === 'All Chalans GST';
     const isMixed = invType === 'Mixed';
+    const isIgstInvoice =
+      (isGstInvoice || isMixed) &&
+      (invoice.gstTaxType === 'IGST' ||
+        (invoice.igstPercentage || 0) > 0 ||
+        (invoice.igstAmount || 0) > 0);
 
     const gstProdTotal = roundAmount((invoice.gstProducts || []).reduce((s: number, p: any) => s + ((Number(p.productPrice) || 0) * (Number(p.productQuantity) || 0)), 0));
-    const cgstAmt = roundAmount(gstProdTotal * ((invoice.cgstPercentage || 0) / 100));
-    const sgstAmt = roundAmount(gstProdTotal * ((invoice.sgstPercentage || 0) / 100));
-    const gstGrandTotal = roundAmount(gstProdTotal + cgstAmt + sgstAmt);
+    const cgstAmt = isIgstInvoice ? 0 : roundAmount(gstProdTotal * ((invoice.cgstPercentage || 0) / 100));
+    const sgstAmt = isIgstInvoice ? 0 : roundAmount(gstProdTotal * ((invoice.sgstPercentage || 0) / 100));
+    const igstAmt = isIgstInvoice ? roundAmount(gstProdTotal * ((invoice.igstPercentage || 0) / 100)) : 0;
+    const gstGrandTotal = roundAmount(gstProdTotal + cgstAmt + sgstAmt + igstAmt);
     const nonGstTotal = roundAmount((invoice.nonGstProducts || []).reduce((s: number, p: any) => s + ((Number(p.productPrice) || 0) * (Number(p.productQuantity) || 0)), 0));
     const combinedGrandTotal = roundAmount(gstGrandTotal + nonGstTotal);
 
@@ -968,7 +977,7 @@ export class InvoiceListComponent implements OnInit {
     } else if (invType === 'All Chalans GST') {
       totalsBoxHeight = nonGstTotal > 0 ? 26 : 18;
     } else if (isGstInvoice) {
-      totalsBoxHeight = 18;
+      totalsBoxHeight = isIgstInvoice ? 15 : 18;
     } else {
       totalsBoxHeight = 11;
     }
@@ -1137,17 +1146,25 @@ export class InvoiceListComponent implements OnInit {
       doc.setFont('helvetica', 'bold');
       doc.text(formatPdfCurrency(gstProdTotal), 197, rowY, { align: 'right' });
 
-      rowY += 4.5;
-      doc.setFont('helvetica', 'normal');
-      doc.text(`CGST (${invoice.cgstPercentage || 0}%):`, 123, rowY);
-      doc.setFont('helvetica', 'bold');
-      doc.text(formatPdfCurrency(cgstAmt), 197, rowY, { align: 'right' });
+      if (isIgstInvoice) {
+        rowY += 4.5;
+        doc.setFont('helvetica', 'normal');
+        doc.text(`IGST (${invoice.igstPercentage || 0}%):`, 123, rowY);
+        doc.setFont('helvetica', 'bold');
+        doc.text(formatPdfCurrency(igstAmt), 197, rowY, { align: 'right' });
+      } else {
+        rowY += 4.5;
+        doc.setFont('helvetica', 'normal');
+        doc.text(`CGST (${invoice.cgstPercentage || 0}%):`, 123, rowY);
+        doc.setFont('helvetica', 'bold');
+        doc.text(formatPdfCurrency(cgstAmt), 197, rowY, { align: 'right' });
 
-      rowY += 4.5;
-      doc.setFont('helvetica', 'normal');
-      doc.text(`SGST (${invoice.sgstPercentage || 0}%):`, 123, rowY);
-      doc.setFont('helvetica', 'bold');
-      doc.text(formatPdfCurrency(sgstAmt), 197, rowY, { align: 'right' });
+        rowY += 4.5;
+        doc.setFont('helvetica', 'normal');
+        doc.text(`SGST (${invoice.sgstPercentage || 0}%):`, 123, rowY);
+        doc.setFont('helvetica', 'bold');
+        doc.text(formatPdfCurrency(sgstAmt), 197, rowY, { align: 'right' });
+      }
 
       doc.line(120, rowY + 1.2, 200, rowY + 1.2);
       rowY += 4.5;
@@ -1390,14 +1407,22 @@ export class InvoiceListComponent implements OnInit {
           <span>{{ invoice.productTotal | amount }}</span>
         </div>
         <ng-container *ngIf="invoice.isGst">
-          <div class="d-flex justify-content-between m-b-6">
-            <span>CGST ({{ invoice.cgstPercentage }}%):</span>
-            <span>{{ invoice.cgstAmount | amount }}</span>
-          </div>
-          <div class="d-flex justify-content-between m-b-6">
-            <span>SGST ({{ invoice.sgstPercentage }}%):</span>
-            <span>{{ invoice.sgstAmount | amount }}</span>
-          </div>
+          <ng-container *ngIf="invoice.gstTaxType === 'IGST' || (invoice.igstAmount || 0) > 0; else previewCgstSgst">
+            <div class="d-flex justify-content-between m-b-6">
+              <span>IGST ({{ invoice.igstPercentage || 0 }}%):</span>
+              <span>{{ invoice.igstAmount | amount }}</span>
+            </div>
+          </ng-container>
+          <ng-template #previewCgstSgst>
+            <div class="d-flex justify-content-between m-b-6">
+              <span>CGST ({{ invoice.cgstPercentage }}%):</span>
+              <span>{{ invoice.cgstAmount | amount }}</span>
+            </div>
+            <div class="d-flex justify-content-between m-b-6">
+              <span>SGST ({{ invoice.sgstPercentage }}%):</span>
+              <span>{{ invoice.sgstAmount | amount }}</span>
+            </div>
+          </ng-template>
         </ng-container>
         <hr class="m-y-8">
         <div class="d-flex justify-content-between f-w-700 text-primary f-s-16">

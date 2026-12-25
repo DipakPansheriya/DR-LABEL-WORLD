@@ -4,6 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableDataSource } from '@angular/material/table';
+import { Router } from '@angular/router';
 import { Timestamp } from 'firebase/firestore';
 import { Quotation } from 'src/app/models/quotation.model';
 import { isPrimaryFirm, sortFirms } from 'src/app/constants/pdf.constants';
@@ -11,6 +12,7 @@ import { roundAmount } from 'src/app/pipe/amount.pipe';
 import { FirebaseCollectionService } from 'src/app/services/firebase-collection.service';
 import { PdfGeneratorService } from 'src/app/services/pdf-generator.service';
 import { QuotationDialogComponent } from './quotation-dialog/quotation-dialog.component';
+import { CreateInvoiceDialogComponent } from './create-invoice-dialog/create-invoice-dialog.component';
 
 @Component({
   selector: 'app-quotation-master',
@@ -24,6 +26,7 @@ export class QuotationMasterComponent implements OnInit {
   quotationList: Quotation[] = [];
   allQuotationsInDateRange: Quotation[] = [];
   allQuotationsRaw: Quotation[] = [];
+  existingInvoices: any[] = [];
 
   searchTerm: string = '';
   searchText: string = '';
@@ -49,7 +52,8 @@ export class QuotationMasterComponent implements OnInit {
     private fb: FormBuilder,
     private firebaseCollectionService: FirebaseCollectionService,
     private pdfGeneratorService: PdfGeneratorService,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private router: Router
   ) {
     const now = new Date();
     const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -87,6 +91,30 @@ export class QuotationMasterComponent implements OnInit {
         this.filteredPartyList = [...this.partyList];
       })
       .catch((err) => console.error('Error fetching parties:', err));
+
+    this.loadExistingInvoices();
+  }
+
+  loadExistingInvoices(): void {
+    this.firebaseCollectionService
+      .getDocuments('CompanyList', 'InvoiceList')
+      .then((invoices) => {
+        this.existingInvoices = (invoices || []).filter(
+          (inv: any) => inv?.isDeleted !== true
+        );
+      })
+      .catch((err) => console.error('Error fetching invoices:', err));
+  }
+
+  getExistingInvoiceForQuotation(quotation: Quotation): any | null {
+    if (!quotation || !this.existingInvoices.length) return null;
+    return (
+      this.existingInvoices.find(
+        (inv: any) =>
+          (quotation.id && inv?.quotationId === quotation.id) ||
+          (quotation.quotationNo && inv?.quotationNo === quotation.quotationNo)
+      ) || null
+    );
   }
 
   convertTimestampToDate(element: any): Date | null {
@@ -241,6 +269,37 @@ export class QuotationMasterComponent implements OnInit {
           .then(() => {
             this.getQuotations();
           });
+      }
+    });
+  }
+
+  openCreateInvoiceDialog(quotation: Quotation): void {
+    const firmDetails = this.getFirmDetailsForQuotation(quotation);
+    const partyDetails =
+      this.partyList.find((p) => p.id === quotation.partyId) || null;
+    const existingInvoice = this.getExistingInvoiceForQuotation(quotation);
+
+    const dialogRef = this.dialog.open(CreateInvoiceDialogComponent, {
+      data: {
+        quotation,
+        firmDetails,
+        partyDetails,
+        existingInvoice,
+      },
+      width: '560px',
+      maxWidth: '95vw',
+      disableClose: true,
+    });
+
+    dialogRef.afterClosed().subscribe((result) => {
+      if (!result) return;
+      if (result.action === 'created' || result.action === 'openExisting') {
+        this.loadExistingInvoices();
+        const invoiceNo =
+          result.invoiceNo || result.invoice?.invoiceNo || '';
+        this.router.navigate(['/master/invoicelist'], {
+          ...(invoiceNo ? { queryParams: { invoiceNo } } : {}),
+        });
       }
     });
   }

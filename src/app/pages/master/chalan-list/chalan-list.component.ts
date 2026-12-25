@@ -732,8 +732,8 @@ export class ChalanListComponent implements OnInit {
 
     tableBody = [...productRows];
 
-    if (tableBody.length < 13) {
-      const remaining = 13 - tableBody.length;
+    if (tableBody.length < 9) {
+      const remaining = 9 - tableBody.length;
       for (let i = 0; i < remaining; i++) {
         tableBody.push(['', '', '', '', '', '']);
       }

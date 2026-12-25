@@ -6,6 +6,7 @@ import { Timestamp } from 'firebase/firestore';
 import { Quotation, QuotationProduct } from 'src/app/models/quotation.model';
 import { roundAmount } from 'src/app/pipe/amount.pipe';
 import { FirebaseCollectionService } from 'src/app/services/firebase-collection.service';
+import { GstCalculationResult, GstCalculationService } from 'src/app/services/gst-calculation.service';
 import { sortFirms } from 'src/app/constants/pdf.constants';
 
 @Component({
@@ -23,6 +24,7 @@ export class QuotationDialogComponent implements OnInit {
   productList: any[] = [];
   filteredProductList: any[] = [];
   firmList: any[] = [];
+  invoiceList: any[] = [];
 
   selectedPartyData: any = null;
   searchPartyTerm: string = '';
@@ -52,7 +54,8 @@ export class QuotationDialogComponent implements OnInit {
     private fb: FormBuilder,
     public dialogRef: MatDialogRef<QuotationDialogComponent>,
     @Optional() @Inject(MAT_DIALOG_DATA) public data: any,
-    private firebaseCollectionService: FirebaseCollectionService
+    private firebaseCollectionService: FirebaseCollectionService,
+    private gstCalculationService: GstCalculationService
   ) {
     this.local_data = { ...data };
     this.action = this.local_data.action || 'Add';
@@ -158,6 +161,16 @@ export class QuotationDialogComponent implements OnInit {
         }
       })
       .catch((err) => console.error('Error fetching firms:', err));
+
+    this.firebaseCollectionService
+      .getDocuments('CompanyList', 'InvoiceList')
+      .then((invoices) => {
+        this.invoiceList = (invoices || []).filter((inv: any) => inv?.isDeleted !== true);
+        if (this.entryProduct && this.editingProductIndex === null && this.entryRate == null) {
+          this.updateEntryPriceForSelectedProduct();
+        }
+      })
+      .catch((err) => console.error('Error fetching invoices for price lookup:', err));
   }
 
   filterPartyList(): void {
@@ -188,6 +201,81 @@ export class QuotationDialogComponent implements OnInit {
     } else {
       this.quotationForm.patchValue({ isGst: false });
     }
+
+    if (this.entryProduct && this.editingProductIndex === null) {
+      this.updateEntryPriceForSelectedProduct();
+    }
+  }
+
+  private getInvoiceSortTime(inv: any): number {
+    const invDate = this.convertTimestampToDate(inv?.invoiceDate);
+    if (invDate) return invDate.getTime();
+    const created = this.convertTimestampToDate(inv?.createdAt);
+    return created ? created.getTime() : 0;
+  }
+
+  private findLatestInvoicePriceForPartyAndProduct(
+    partyId: string,
+    prod: any
+  ): number | null {
+    const fallbackPrice =
+      prod?.productPrice != null && prod.productPrice !== ''
+        ? Number(prod.productPrice)
+        : null;
+
+    if (!partyId || !prod || !this.invoiceList || this.invoiceList.length === 0) {
+      return fallbackPrice;
+    }
+
+    const partyInvoices = this.invoiceList
+      .filter((inv: any) => inv?.partyId === partyId && inv?.isDeleted !== true)
+      .sort((a: any, b: any) => {
+        const diff = this.getInvoiceSortTime(b) - this.getInvoiceSortTime(a);
+        if (diff !== 0) return diff;
+        const numA = parseInt((a?.invoiceNo || '').match(/(\d+)/)?.[1] || '0', 10);
+        const numB = parseInt((b?.invoiceNo || '').match(/(\d+)/)?.[1] || '0', 10);
+        return numB - numA;
+      });
+
+    const prodId = prod?.id || '';
+    const prodNameLower = (prod?.productName || '').trim().toLowerCase();
+
+    for (const inv of partyInvoices) {
+      const candidateProducts = [
+        ...(Array.isArray(inv.gstProducts) ? inv.gstProducts : []),
+        ...(Array.isArray(inv.nonGstProducts) ? inv.nonGstProducts : []),
+        ...(Array.isArray(inv.products) ? inv.products : []),
+      ];
+
+      const matched = candidateProducts.find((p: any) => {
+        const idMatch =
+          Boolean(prodId) &&
+          (p?.productId === prodId || p?.productShockId === prodId);
+        const nameMatch =
+          Boolean(prodNameLower) &&
+          (p?.productName || '').trim().toLowerCase() === prodNameLower;
+        return idMatch || nameMatch;
+      });
+
+      if (matched) {
+        const rate = matched.productPrice ?? matched.sellingRate;
+        if (rate != null && rate !== '' && !isNaN(Number(rate))) {
+          return Number(rate);
+        }
+      }
+    }
+
+    return fallbackPrice;
+  }
+
+  updateEntryPriceForSelectedProduct(): void {
+    if (!this.entryProduct) return;
+    const partyId = this.quotationForm.get('partyId')?.value || '';
+    const suggested = this.findLatestInvoicePriceForPartyAndProduct(
+      partyId,
+      this.entryProduct
+    );
+    this.entryRate = suggested;
   }
 
   compareProducts(a: any, b: any): boolean {
@@ -202,8 +290,8 @@ export class QuotationDialogComponent implements OnInit {
     this.filteredProductList = [...this.productList];
     if (prod) {
       this.entryHsn = prod.hsnSac || '';
-      if (prod.productPrice != null && this.entryRate == null) {
-        this.entryRate = Number(prod.productPrice) || null;
+      if (this.editingProductIndex === null) {
+        this.updateEntryPriceForSelectedProduct();
       }
       setTimeout(() => {
         if (this.quantityInput?.nativeElement) {
@@ -347,28 +435,80 @@ export class QuotationDialogComponent implements OnInit {
     return this.firmList.find((f) => f.id === fId) || this.firmList[0] || null;
   }
 
+  get gstSummary(): GstCalculationResult {
+    // Backward compatibility: when editing a historical quotation whose Party doesn't have gstTaxType yet,
+    // preserve the quotation's saved GST rates if Party wasn't reconfigured.
+    if (
+      this.action === 'Edit' &&
+      this.isGstEnabled &&
+      this.selectedPartyData &&
+      !this.selectedPartyData.gstTaxType &&
+      this.local_data?.partyId === this.selectedPartyData.id &&
+      ((this.local_data?.cgstPercentage || 0) > 0 ||
+        (this.local_data?.sgstPercentage || 0) > 0 ||
+        (this.local_data?.igstPercentage || 0) > 0)
+    ) {
+      const legacyTaxType =
+        this.local_data.gstTaxType === 'IGST' || (this.local_data.igstPercentage || 0) > 0
+          ? 'IGST'
+          : 'CGST_SGST';
+      const cgstPct = legacyTaxType === 'CGST_SGST' ? Number(this.local_data.cgstPercentage) || 0 : 0;
+      const sgstPct = legacyTaxType === 'CGST_SGST' ? Number(this.local_data.sgstPercentage) || 0 : 0;
+      const igstPct = legacyTaxType === 'IGST' ? Number(this.local_data.igstPercentage) || 0 : 0;
+      const cgstAmt = roundAmount(this.subTotal * (cgstPct / 100));
+      const sgstAmt = roundAmount(this.subTotal * (sgstPct / 100));
+      const igstAmt = roundAmount(this.subTotal * (igstPct / 100));
+      const totalTax = roundAmount(cgstAmt + sgstAmt + igstAmt);
+      return {
+        valid: true,
+        errorMessage: '',
+        isGst: true,
+        gstTaxType: legacyTaxType,
+        cgstPercentage: cgstPct,
+        sgstPercentage: sgstPct,
+        igstPercentage: igstPct,
+        cgstAmount: cgstAmt,
+        sgstAmount: sgstAmt,
+        igstAmount: igstAmt,
+        totalTaxAmount: totalTax,
+        grandTotal: roundAmount(this.subTotal + totalTax),
+      };
+    }
+
+    return this.gstCalculationService.calculateGst(
+      this.subTotal,
+      this.isGstEnabled,
+      this.selectedPartyData,
+      this.selectedFirm
+    );
+  }
+
   get cgstPercentage(): number {
-    if (!this.isGstEnabled || !this.selectedFirm) return 0;
-    return Number(this.selectedFirm.cgstPercentage) || 0;
+    return this.gstSummary.cgstPercentage;
   }
 
   get sgstPercentage(): number {
-    if (!this.isGstEnabled || !this.selectedFirm) return 0;
-    return Number(this.selectedFirm.sgstPercentage) || 0;
+    return this.gstSummary.sgstPercentage;
+  }
+
+  get igstPercentage(): number {
+    return this.gstSummary.igstPercentage;
   }
 
   get cgstAmount(): number {
-    if (!this.isGstEnabled) return 0;
-    return roundAmount(this.subTotal * (this.cgstPercentage / 100));
+    return this.gstSummary.cgstAmount;
   }
 
   get sgstAmount(): number {
-    if (!this.isGstEnabled) return 0;
-    return roundAmount(this.subTotal * (this.sgstPercentage / 100));
+    return this.gstSummary.sgstAmount;
+  }
+
+  get igstAmount(): number {
+    return this.gstSummary.igstAmount;
   }
 
   get grandTotal(): number {
-    return roundAmount(this.subTotal + this.cgstAmount + this.sgstAmount);
+    return this.gstSummary.grandTotal;
   }
 
   doAction(): void {
@@ -377,7 +517,11 @@ export class QuotationDialogComponent implements OnInit {
       return;
     }
 
-    if (this.quotationForm.invalid || this.productsFormArray.length === 0) {
+    if (
+      this.quotationForm.invalid ||
+      this.productsFormArray.length === 0 ||
+      (this.isGstEnabled && !this.gstSummary.valid)
+    ) {
       this.quotationForm.markAllAsTouched();
       return;
     }
@@ -416,10 +560,13 @@ export class QuotationDialogComponent implements OnInit {
       subTotal: total,
       productTotal: total,
       isGst: this.isGstEnabled,
+      gstTaxType: this.isGstEnabled ? this.gstSummary.gstTaxType : 'CGST_SGST',
       cgstPercentage: this.cgstPercentage,
       sgstPercentage: this.sgstPercentage,
+      igstPercentage: this.igstPercentage,
       cgstAmount: this.cgstAmount,
       sgstAmount: this.sgstAmount,
+      igstAmount: this.igstAmount,
       grandTotal: this.grandTotal,
       remarks: (v.remarks || '').trim(),
       importantNote: (v.importantNote || '').trim(),

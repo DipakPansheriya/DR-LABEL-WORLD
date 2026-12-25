@@ -32,6 +32,11 @@ import { PurchaseBillMasterComponent } from './purchase-bill-master/purchase-bil
 import { PurchaseBillDialogComponent } from './purchase-bill-master/purchase-bill-dialog/purchase-bill-dialog.component';
 import { QuotationMasterComponent } from './quotation-master/quotation-master.component';
 import { QuotationDialogComponent } from './quotation-master/quotation-dialog/quotation-dialog.component';
+import { CreateInvoiceDialogComponent } from './quotation-master/create-invoice-dialog/create-invoice-dialog.component';
+import { DirectInvoiceComponent } from './direct-invoice/direct-invoice.component';
+import { BankMasterComponent, BankMasterDialogComponent } from './bank-master/bank-master.component';
+import { PartyPaymentComponent, PartyPaymentDialogComponent } from './party-payment/party-payment.component';
+import { AccountStatementComponent, OpeningBalanceDialogComponent } from './account-statement/account-statement.component';
 import { DeliveryStickerDialogComponent } from './delivery-sticker-dialog/delivery-sticker-dialog.component';
 import { PaymentExtensionDialogComponent } from './invoice-list/payment-extension-dialog/payment-extension-dialog.component';
 
@@ -65,6 +70,14 @@ import { PaymentExtensionDialogComponent } from './invoice-list/payment-extensio
     PurchaseBillDialogComponent,
     QuotationMasterComponent,
     QuotationDialogComponent,
+    CreateInvoiceDialogComponent,
+    DirectInvoiceComponent,
+    BankMasterComponent,
+    BankMasterDialogComponent,
+    PartyPaymentComponent,
+    PartyPaymentDialogComponent,
+    AccountStatementComponent,
+    OpeningBalanceDialogComponent,
     DeliveryStickerDialogComponent,
     PaymentExtensionDialogComponent
   ],

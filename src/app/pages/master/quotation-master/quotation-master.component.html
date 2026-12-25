@@ -156,6 +156,18 @@
             </a>
             <mat-menu #menu="matMenu">
               <ng-container>
+                <div class="menu-item" (click)="openCreateInvoiceDialog(element)">
+                  <div class="d-flex">
+                    <div>
+                      <i-tabler name="file-invoice" class="icon-18 text-primary"></i-tabler>
+                    </div>
+                    <div>
+                      <span class="m-l-10 text-primary f-w-600">
+                        {{ getExistingInvoiceForQuotation(element) ? 'View / Invoice Created' : 'Create Invoice' }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
                 <div class="menu-item" (click)="openQuotationDialog('Edit', element)">
                   <div class="d-flex">
                     <div>

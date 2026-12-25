@@ -20,8 +20,6 @@ export class FirmMasterComponent {
     'header',
     'Subheader',
     'GSTMo',
-    'cgst',
-    'sgst',
     'PanNo',
     'MobileNo',
     'PersonalMobileNo',
@@ -132,8 +130,6 @@ export class firmMasterDialogComponent implements OnInit {
       this.firmForm.controls['subHeader'].setValue(this.local_data.subHeader)
       this.firmForm.controls['address'].setValue(this.local_data.address)
       this.firmForm.controls['GSTNo'].setValue(this.local_data.GSTNo)
-      this.firmForm.controls['cgstPercentage'].setValue(this.local_data.cgstPercentage)
-      this.firmForm.controls['sgstPercentage'].setValue(this.local_data.sgstPercentage)
       this.firmForm.controls['panNo'].setValue(this.local_data.panNo)
       this.firmForm.controls['mobileNO'].setValue(this.local_data.mobileNO)
       this.firmForm.controls['personalMobileNo'].setValue(this.local_data.personalMobileNo)
@@ -147,7 +143,7 @@ export class firmMasterDialogComponent implements OnInit {
       this.firmForm.controls['term2'].setValue(this.local_data.term2 || '')
       this.firmForm.controls['term3'].setValue(this.local_data.term3 || '')
       this.firmForm.controls['term4'].setValue(this.local_data.term4 || '')
-      this.firmForm.controls['term5'].setValue(this.local_data.term5 || '')
+      this.firmForm.get('term5')?.setValue(this.local_data.term5 || '')
     }
   }
 
@@ -157,8 +153,6 @@ export class firmMasterDialogComponent implements OnInit {
       subHeader: ['', [Validators.required, Validators.pattern('^[a-zA-Z ]+$')]],
       address: ['', Validators.required],
       GSTNo: [''],
-      cgstPercentage: ['', [Validators.pattern('^[0-9]+(\.[0-9]{1,2})?$')]],
-      sgstPercentage: ['', [Validators.pattern('^[0-9]+(\.[0-9]{1,2})?$')]],
       panNo: [''],
       mobileNO: ['', [Validators.required, Validators.pattern('^[0-9]{10}$')]],
       personalMobileNo: ['', [Validators.required, Validators.pattern('^[0-9]{10}$')]],
@@ -182,8 +176,6 @@ export class firmMasterDialogComponent implements OnInit {
       subHeader: this.firmForm.value.subHeader,
       address: this.firmForm.value.address,
       GSTNo: this.firmForm.value.GSTNo,
-      cgstPercentage: this.firmForm.value.cgstPercentage,
-      sgstPercentage: this.firmForm.value.sgstPercentage,
       panNo: this.firmForm.value.panNo,
       mobileNO: this.firmForm.value.mobileNO,
       personalMobileNo: this.firmForm.value.personalMobileNo,

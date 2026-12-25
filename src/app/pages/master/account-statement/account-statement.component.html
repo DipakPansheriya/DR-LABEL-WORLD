@@ -1,0 +1,194 @@
+<mat-card class="cardWithShadow">
+  <mat-card-content class="p-24">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-12 m-b-16">
+      <div>
+        <h3 class="m-0 f-w-700 f-s-20 text-dark">Party Account Statement</h3>
+        <p class="m-0 m-t-4 f-s-13 text-muted">
+          Compact Debit / Credit ledger with Opening Balance, Running Balance, and PDF Export.
+        </p>
+      </div>
+      <button
+        mat-stroked-button
+        color="primary"
+        type="button"
+        [disabled]="!filterForm.get('partyId')?.value"
+        (click)="openOpeningBalanceDialog()"
+      >
+        <i-tabler name="wallet" class="icon-18 m-r-6"></i-tabler>
+        Manage Opening Balance
+      </button>
+    </div>
+
+    <form [formGroup]="filterForm" class="row align-items-center">
+      <div class="col-md-3 col-sm-6" *ngIf="firmList.length > 1">
+        <mat-form-field appearance="outline" class="w-100 m-b-10">
+          <mat-label>Select Firm</mat-label>
+          <mat-select formControlName="firmId">
+            <mat-option [value]="f.id" *ngFor="let f of firmList">
+              {{ f.header }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <div class="col-md-3 col-sm-6">
+        <mat-form-field appearance="outline" class="w-100 m-b-10">
+          <mat-label>Select Party *</mat-label>
+          <mat-select formControlName="partyId" [disableOptionCentering]="true" placeholder="Choose Party">
+            <div class="p-x-12 p-y-8">
+              <mat-form-field appearance="outline" class="w-100 hide-hint">
+                <input
+                  matInput
+                  placeholder="Search Party..."
+                  [(ngModel)]="partySearch"
+                  (ngModelChange)="filterParties()"
+                  (click)="$event.stopPropagation()"
+                  [ngModelOptions]="{ standalone: true }"
+                />
+              </mat-form-field>
+            </div>
+            <mat-option [value]="p.id" *ngFor="let p of filteredParties">
+              {{ p.firstName }} {{ p.lastName || '' }}
+            </mat-option>
+          </mat-select>
+          <mat-error *ngIf="filterForm.get('partyId')?.hasError('required')">
+            Party is required
+          </mat-error>
+        </mat-form-field>
+      </div>
+
+      <div class="col-md-2 col-sm-6">
+        <mat-form-field appearance="outline" class="w-100 m-b-10">
+          <mat-label>Start Date *</mat-label>
+          <input matInput [matDatepicker]="startPicker" formControlName="startDate" />
+          <mat-datepicker-toggle matIconSuffix [for]="startPicker"></mat-datepicker-toggle>
+          <mat-datepicker #startPicker></mat-datepicker>
+        </mat-form-field>
+      </div>
+
+      <div class="col-md-2 col-sm-6">
+        <mat-form-field appearance="outline" class="w-100 m-b-10">
+          <mat-label>End Date *</mat-label>
+          <input matInput [matDatepicker]="endPicker" formControlName="endDate" />
+          <mat-datepicker-toggle matIconSuffix [for]="endPicker"></mat-datepicker-toggle>
+          <mat-datepicker #endPicker></mat-datepicker>
+        </mat-form-field>
+      </div>
+
+      <div class="col-md-2 col-sm-12 m-b-10">
+        <button
+          mat-flat-button
+          color="primary"
+          type="button"
+          class="w-100"
+          style="height: 48px;"
+          [disabled]="isGenerating"
+          (click)="generateStatement()"
+        >
+          Generate Account Statement
+        </button>
+      </div>
+    </form>
+
+    <!-- Statement Preview & PDF Actions -->
+    <ng-container *ngIf="statement">
+      <div
+        *ngIf="!statement.hasManualOpeningBalance"
+        class="p-12 m-t-12 rounded"
+        style="background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font-size: 13px;"
+      >
+        No manual Opening Balance is set for this Party. If prior accounting history exists outside this software, click <strong>Manage Opening Balance</strong> above to enter it.
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-10 m-t-16 m-b-12">
+        <div class="f-s-14">
+          <strong>Opening Balance:</strong>
+          <span class="m-l-6 f-w-700 text-primary">{{ statement.openingBalanceFormatted }}</span>
+        </div>
+
+        <div class="d-flex gap-8 flex-wrap">
+          <button mat-stroked-button color="primary" type="button" (click)="viewPdf()">
+            <i-tabler name="eye" class="icon-18 m-r-6"></i-tabler>
+            View PDF
+          </button>
+          <button mat-stroked-button color="primary" type="button" (click)="downloadPdf()">
+            <i-tabler name="download" class="icon-18 m-r-6"></i-tabler>
+            Download PDF
+          </button>
+          <button mat-stroked-button color="primary" type="button" (click)="printPdf()">
+            <i-tabler name="printer" class="icon-18 m-r-6"></i-tabler>
+            Print PDF
+          </button>
+          <button mat-flat-button style="background-color: #25D366; color: #fff;" type="button" (click)="shareOnWhatsApp()">
+            Share on WhatsApp
+          </button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table mat-table [dataSource]="statement.rows" class="w-100">
+          <ng-container matColumnDef="date">
+            <th mat-header-cell *matHeaderCellDef class="f-w-600">Date</th>
+            <td mat-cell *matCellDef="let row">{{ row.date | date: 'dd/MM/yyyy' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="docOrChqNo">
+            <th mat-header-cell *matHeaderCellDef class="f-w-600">Doc/Chq. No.</th>
+            <td mat-cell *matCellDef="let row">{{ row.docOrChqNo }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="type">
+            <th mat-header-cell *matHeaderCellDef class="f-w-600">Type</th>
+            <td mat-cell *matCellDef="let row">{{ row.type }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="particulars">
+            <th mat-header-cell *matHeaderCellDef class="f-w-600">Particulars</th>
+            <td mat-cell *matCellDef="let row">{{ row.particulars }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="credit">
+            <th mat-header-cell *matHeaderCellDef class="f-w-600 text-right">Credit</th>
+            <td mat-cell *matCellDef="let row" class="text-right">
+              {{ row.creditAmount | amount }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="debit">
+            <th mat-header-cell *matHeaderCellDef class="f-w-600 text-right">Debit</th>
+            <td mat-cell *matCellDef="let row" class="text-right">
+              {{ row.debitAmount | amount }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="closingBalance">
+            <th mat-header-cell *matHeaderCellDef class="f-w-600 text-right">Closing Balance</th>
+            <td mat-cell *matCellDef="let row" class="text-right f-w-600">
+              {{ row.runningBalanceFormatted }}
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+          <tr class="mat-row" *matNoDataRow>
+            <td class="mat-cell text-center p-16" [attr.colspan]="displayedColumns.length">
+              No transactions found in the selected date range.
+            </td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- Bottom Summary -->
+      <div
+        class="d-flex justify-content-between align-items-center flex-wrap gap-12 p-16 m-t-12 rounded"
+        style="background: #f8fafc; border: 1px solid #e2e8f0;"
+      >
+        <div><strong>Total Credit:</strong> {{ statement.totalCredit | amount }}</div>
+        <div><strong>Total Debit:</strong> {{ statement.totalDebit | amount }}</div>
+        <div class="f-s-16 f-w-700 text-primary">
+          Closing Balance: {{ statement.closingBalanceFormatted }}
+        </div>
+      </div>
+    </ng-container>
+  </mat-card-content>
+</mat-card>

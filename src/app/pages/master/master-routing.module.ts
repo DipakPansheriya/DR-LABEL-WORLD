@@ -3,8 +3,6 @@ import { RouterModule, Routes } from '@angular/router';
 import { PartyMasterComponent } from './party-master/party-master.component';
 import { FirmMasterComponent } from './firm-master/firm-master.component';
 import { FullComponent } from 'src/app/layouts/full/full.component';
-import { OrderComponent } from './order/order.component';
-import { ChalanListComponent } from './chalan-list/chalan-list.component';
 import { ProductMasterComponent } from './product-master/product-master.component';
 import { ShockMasterComponent } from './shock-master/shock-master.component';
 import { SubscriptionsComponent } from './subscriptions/subscriptions.component';
@@ -12,6 +10,10 @@ import { SubscriptionGuard } from 'src/app/services/subscription.guard';
 import { OwnerGuard } from 'src/app/services/owner.guard';
 import { CustomerProfileComponent } from './customer-profile/customer-profile.component';
 import { InvoiceComponent } from './invoice/invoice.component';
+import { DirectInvoiceComponent } from './direct-invoice/direct-invoice.component';
+import { BankMasterComponent } from './bank-master/bank-master.component';
+import { PartyPaymentComponent } from './party-payment/party-payment.component';
+import { AccountStatementComponent } from './account-statement/account-statement.component';
 import { InvoiceListComponent } from './invoice-list/invoice-list.component';
 import { PurchasePartyMasterComponent } from './purchase-party-master/purchase-party-master.component';
 import { PurchaseBillMasterComponent } from './purchase-bill-master/purchase-bill-master.component';
@@ -70,35 +72,23 @@ export const MasterRoutes: Routes = [
       },
       {
         path: 'order',
-        component: OrderComponent,
-        data: {
-          title: 'Chalan',
-          urls: [
-            { title: 'Master', url: '/master/order' },
-            { title: 'Chalan' },
-          ],
-        },
+        redirectTo: 'quotation',
+        pathMatch: 'full',
       },
       {
         path: 'chalanlist',
-        component: ChalanListComponent,
-        data: {
-          title: 'Chalan List',
-          urls: [
-            { title: 'Master', url: '/master/chalanlist' },
-            { title: 'Chalan List' },
-          ],
-        },
+        redirectTo: 'quotation',
+        pathMatch: 'full',
       },
       {
         path: 'invoice',
-        component: InvoiceComponent,
+        component: DirectInvoiceComponent,
         canActivate: [SubscriptionGuard],
         data: {
-          title: 'Invoice Generation',
+          title: 'Create Invoice',
           urls: [
-            { title: 'Master', url: '/master/partymaster' },
-            { title: 'Invoice Generation' },
+            { title: 'Master', url: '/master/invoicelist' },
+            { title: 'Create Invoice' },
           ],
         },
       },
@@ -183,6 +173,42 @@ export const MasterRoutes: Routes = [
           urls: [
             { title: 'Product', url: '/master/product' },
             { title: 'My Subscription' },
+          ],
+        },
+      },
+      {
+        path: 'account-statement',
+        component: AccountStatementComponent,
+        canActivate: [SubscriptionGuard],
+        data: {
+          title: 'Party Account Statement',
+          urls: [
+            { title: 'Account Statements', url: '/master/account-statement' },
+            { title: 'Party Account Statement' },
+          ],
+        },
+      },
+      {
+        path: 'party-payment',
+        component: PartyPaymentComponent,
+        canActivate: [SubscriptionGuard],
+        data: {
+          title: 'Party Payment Entry',
+          urls: [
+            { title: 'Account Statements', url: '/master/party-payment' },
+            { title: 'Party Payment Entry' },
+          ],
+        },
+      },
+      {
+        path: 'bank-master',
+        component: BankMasterComponent,
+        canActivate: [SubscriptionGuard],
+        data: {
+          title: 'Bank Master',
+          urls: [
+            { title: 'Account Statements', url: '/master/bank-master' },
+            { title: 'Bank Master' },
           ],
         },
       }
