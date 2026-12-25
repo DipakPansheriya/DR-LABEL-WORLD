@@ -21,10 +21,13 @@ export interface Quotation {
   subTotal: number;
   productTotal?: number;
   isGst?: boolean;
+  gstTaxType?: 'CGST_SGST' | 'IGST';
   cgstPercentage?: number;
   sgstPercentage?: number;
+  igstPercentage?: number;
   cgstAmount?: number;
   sgstAmount?: number;
+  igstAmount?: number;
   grandTotal: number;
   remarks?: string;
   importantNote?: string;

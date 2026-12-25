@@ -18,14 +18,9 @@ export const navItems: NavItem[] = [
     route: '/master/product',
   },
   {
-    displayName: 'Create Challan',
-    iconName: 'truck-delivery',
-    route: '/master/order',
-  },
-  {
-    displayName: 'Challan List',
-    iconName: 'list-details',
-    route: '/master/chalanlist',
+    displayName: 'Quotations',
+    iconName: 'file-description',
+    route: '/master/quotation',
   },
   {
     displayName: 'Create Invoice',
@@ -38,14 +33,31 @@ export const navItems: NavItem[] = [
     route: '/master/invoicelist',
   },
   {
-    displayName: 'Quotations',
-    iconName: 'file-description',
-    route: '/master/quotation',
-  },
-  {
     displayName: 'Purchase Bills',
     iconName: 'shopping-cart',
     route: '/master/purchase-bill',
+  },
+  {
+    displayName: 'Account Statements',
+    iconName: 'book',
+    route: '/master/account-statement',
+    children: [
+      {
+        displayName: 'Party Account Statement',
+        iconName: 'file-spreadsheet',
+        route: '/master/account-statement',
+      },
+      {
+        displayName: 'Party Payment Entry',
+        iconName: 'cash',
+        route: '/master/party-payment',
+      },
+      {
+        displayName: 'Bank Master',
+        iconName: 'building-bank',
+        route: '/master/bank-master',
+      },
+    ],
   },
   {
     navCap: 'Masters',

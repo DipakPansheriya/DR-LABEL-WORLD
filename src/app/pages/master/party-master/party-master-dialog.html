@@ -101,6 +101,50 @@
           </mat-hint>
         </mat-form-field>
       </div>
+      <!-- GST Tax Configuration (CGST+SGST vs IGST) -->
+      <div class="col-12 m-t-10">
+        <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; background: #f8fafc;">
+          <div class="f-w-600 f-s-13 m-b-8 text-dark">GST Tax Configuration</div>
+          <mat-radio-group formControlName="gstTaxType" class="d-flex gap-16 flex-wrap m-b-10">
+            <mat-radio-button value="CGST_SGST">CGST + SGST (Same State)</mat-radio-button>
+            <mat-radio-button value="IGST">IGST (Inter-State)</mat-radio-button>
+          </mat-radio-group>
+
+          <div class="row" *ngIf="partyForm.get('gstTaxType')?.value === 'CGST_SGST'">
+            <div class="col-6">
+              <mat-form-field appearance="outline" class="w-100">
+                <mat-label>CGST Percentage (%)</mat-label>
+                <input type="number" matInput formControlName="cgstPercentage" placeholder="e.g. 9" min="0" max="100" step="0.01">
+                <mat-hint *ngIf="partyForm.get('cgstPercentage')?.invalid && partyForm.get('cgstPercentage')?.touched" class="error-color">
+                  Enter valid percentage (0 - 100)
+                </mat-hint>
+              </mat-form-field>
+            </div>
+            <div class="col-6">
+              <mat-form-field appearance="outline" class="w-100">
+                <mat-label>SGST Percentage (%)</mat-label>
+                <input type="number" matInput formControlName="sgstPercentage" placeholder="e.g. 9" min="0" max="100" step="0.01">
+                <mat-hint *ngIf="partyForm.get('sgstPercentage')?.invalid && partyForm.get('sgstPercentage')?.touched" class="error-color">
+                  Enter valid percentage (0 - 100)
+                </mat-hint>
+              </mat-form-field>
+            </div>
+          </div>
+
+          <div class="row" *ngIf="partyForm.get('gstTaxType')?.value === 'IGST'">
+            <div class="col-6">
+              <mat-form-field appearance="outline" class="w-100">
+                <mat-label>IGST Percentage (%)</mat-label>
+                <input type="number" matInput formControlName="igstPercentage" placeholder="e.g. 18" min="0" max="100" step="0.01">
+                <mat-hint *ngIf="partyForm.get('igstPercentage')?.invalid && partyForm.get('igstPercentage')?.touched" class="error-color">
+                  Enter valid percentage (0 - 100)
+                </mat-hint>
+              </mat-form-field>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="col-6">
         <mat-form-field appearance="outline" class="w-100 m-t-10">
           <mat-label>Payment Condition (Days)</mat-label>

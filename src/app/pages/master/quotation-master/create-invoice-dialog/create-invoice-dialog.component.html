@@ -1,0 +1,156 @@
+<div class="create-invoice-dialog">
+  <h2 mat-dialog-title class="dialog-title">
+    <span class="title-icon-wrap">
+      <i-tabler name="file-invoice" class="icon-22"></i-tabler>
+    </span>
+    <span>Create Invoice from Quotation</span>
+  </h2>
+
+  <mat-dialog-content class="dialog-content">
+    <!-- Existing Invoice Duplicate Prevention Banner -->
+    <div *ngIf="existingInvoice" class="duplicate-banner m-b-16">
+      <div class="d-flex align-items-start gap-10">
+        <i-tabler name="alert-circle" class="icon-20 text-warning m-t-2"></i-tabler>
+        <div class="flex-1">
+          <div class="f-w-600 text-dark">
+            Invoice Already Created ({{ existingInvoice.invoiceNo }})
+          </div>
+          <div class="f-s-13 text-muted m-t-4">
+            An invoice has already been generated from this quotation. To prevent duplicates, you cannot create another invoice for it.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Message -->
+    <div *ngIf="errorMessage && !existingInvoice" class="error-banner m-b-16">
+      <i-tabler name="alert-triangle" class="icon-18 m-r-8"></i-tabler>
+      <span>{{ errorMessage }}</span>
+    </div>
+
+    <!-- Read-Only Quotation Summary -->
+    <div class="summary-card m-b-20">
+      <div class="summary-header">
+        <span class="f-w-600 f-s-14 text-dark">Quotation Summary</span>
+        <span
+          class="type-badge"
+          [ngClass]="quotation.isGst ? 'badge-gst' : 'badge-nongst'"
+        >
+          {{ quotation.isGst ? 'GST' : 'Without GST' }}
+        </span>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-item">
+          <span class="item-label">Quotation No.</span>
+          <span class="item-value">{{ quotation.quotationNo }}</span>
+        </div>
+        <div class="summary-item">
+          <span class="item-label">Quotation Date</span>
+          <span class="item-value">
+            {{ quotationDate ? (quotationDate | date: 'dd/MM/yyyy') : '-' }}
+          </span>
+        </div>
+        <div class="summary-item">
+          <span class="item-label">Party Name</span>
+          <span class="item-value">{{ quotation.partyName }}</span>
+        </div>
+        <div class="summary-item">
+          <span class="item-label">Total Amount</span>
+          <span class="item-value text-primary f-w-700">
+            {{ quotation.grandTotal | amount }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Optional Invoice Fields -->
+    <form [formGroup]="form" class="invoice-meta-form" *ngIf="!existingInvoice">
+      <div class="row">
+        <div class="col-12 col-sm-6">
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-label>PO Number (Optional)</mat-label>
+            <input
+              matInput
+              formControlName="poNumber"
+              placeholder="Enter PO Number"
+              autocomplete="off"
+            />
+          </mat-form-field>
+        </div>
+
+        <div class="col-12 col-sm-6">
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-label>PO Date (Optional)</mat-label>
+            <input
+              matInput
+              [matDatepicker]="poDatePicker"
+              formControlName="poDate"
+              placeholder="Select PO Date"
+            />
+            <mat-datepicker-toggle
+              matIconSuffix
+              [for]="poDatePicker"
+            ></mat-datepicker-toggle>
+            <mat-datepicker #poDatePicker></mat-datepicker>
+          </mat-form-field>
+        </div>
+
+        <div class="col-12">
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-label>Important Note (Optional)</mat-label>
+            <textarea
+              matInput
+              rows="3"
+              formControlName="importantNote"
+              placeholder="Enter important note here..."
+            ></textarea>
+          </mat-form-field>
+        </div>
+      </div>
+    </form>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="dialog-actions">
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="isSubmitting"
+      (click)="cancel()"
+    >
+      Cancel
+    </button>
+
+    <button
+      *ngIf="existingInvoice"
+      mat-flat-button
+      color="primary"
+      type="button"
+      (click)="openExistingInvoice()"
+    >
+      <i-tabler name="external-link" class="icon-16 m-r-6"></i-tabler>
+      Open Existing Invoice ({{ existingInvoice.invoiceNo }})
+    </button>
+
+    <button
+      *ngIf="!existingInvoice"
+      mat-flat-button
+      color="primary"
+      type="button"
+      [disabled]="isSubmitting"
+      (click)="createInvoice()"
+    >
+      <mat-spinner
+        *ngIf="isSubmitting"
+        diameter="16"
+        class="d-inline-block m-r-6"
+      ></mat-spinner>
+      <i-tabler
+        *ngIf="!isSubmitting"
+        name="check"
+        class="icon-16 m-r-6"
+      ></i-tabler>
+      {{ isSubmitting ? 'Creating...' : 'Create Invoice' }}
+    </button>
+  </mat-dialog-actions>
+</div>

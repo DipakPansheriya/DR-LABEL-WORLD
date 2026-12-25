@@ -1,0 +1,92 @@
+<mat-card class="cardWithShadow">
+  <mat-card-content class="p-24">
+    <div class="row align-items-center justify-content-between m-b-16">
+      <div class="col-md-4 col-sm-6">
+        <mat-form-field appearance="outline" class="w-100 hide-hint">
+          <mat-label>Filter by Party</mat-label>
+          <mat-select [(ngModel)]="selectedPartyFilter" (selectionChange)="applyFilters()">
+            <mat-option value="">All Parties</mat-option>
+            <mat-option [value]="p.id" *ngFor="let p of partyList">
+              {{ p.firstName }} {{ p.lastName || '' }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <div class="col-md-4 col-sm-6">
+        <mat-form-field appearance="outline" class="w-100 hide-hint">
+          <mat-label>Search Payment</mat-label>
+          <input matInput placeholder="Search party, bank, chq..." (keyup)="applySearch($any($event.target).value)" />
+          <mat-icon matSuffix><i-tabler name="search" class="icon-20"></i-tabler></mat-icon>
+        </mat-form-field>
+      </div>
+
+      <div class="col-md-4 col-sm-12 d-flex justify-content-end m-t-10 m-t-md-0">
+        <button mat-flat-button color="primary" (click)="openPaymentDialog('Add')">
+          <i-tabler name="plus" class="icon-18 m-r-6"></i-tabler>
+          Add Party Payment
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table mat-table [dataSource]="dataSource" class="w-100">
+        <ng-container matColumnDef="srNo">
+          <th mat-header-cell *matHeaderCellDef class="f-w-600">Sr.</th>
+          <td mat-cell *matCellDef="let element; let i = index">{{ i + 1 }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="paymentDate">
+          <th mat-header-cell *matHeaderCellDef class="f-w-600">Date</th>
+          <td mat-cell *matCellDef="let element">
+            {{ formatDate(element.paymentDate) | date: 'dd/MM/yyyy' }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="partyName">
+          <th mat-header-cell *matHeaderCellDef class="f-w-600">Party Name</th>
+          <td mat-cell *matCellDef="let element" class="f-w-600">{{ element.partyName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="chequeNumber">
+          <th mat-header-cell *matHeaderCellDef class="f-w-600">Chq. No.</th>
+          <td mat-cell *matCellDef="let element">{{ element.chequeNumber || '-' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="bankName">
+          <th mat-header-cell *matHeaderCellDef class="f-w-600">Bank</th>
+          <td mat-cell *matCellDef="let element">{{ element.bankName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="amount">
+          <th mat-header-cell *matHeaderCellDef class="f-w-600">Amount</th>
+          <td mat-cell *matCellDef="let element" class="f-w-700 text-success">
+            {{ element.amount | amount }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="action">
+          <th mat-header-cell *matHeaderCellDef class="f-w-600">Action</th>
+          <td mat-cell *matCellDef="let element">
+            <button mat-icon-button color="primary" (click)="openPaymentDialog('Edit', element)" matTooltip="Edit Payment">
+              <i-tabler name="edit" class="icon-18"></i-tabler>
+            </button>
+            <button mat-icon-button color="warn" (click)="deletePayment(element)" matTooltip="Delete Payment">
+              <i-tabler name="trash" class="icon-18"></i-tabler>
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell text-center p-20" [attr.colspan]="displayedColumns.length">
+            No party payments found. Click "Add Party Payment" to record a receipt.
+          </td>
+        </tr>
+      </table>
+
+      <mat-paginator [pageSizeOptions]="[5, 10, 20]" showFirstLastButtons></mat-paginator>
+    </div>
+  </mat-card-content>
+</mat-card>

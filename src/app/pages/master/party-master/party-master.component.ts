@@ -17,6 +17,7 @@ export class PartyMasterComponent implements AfterViewInit {
     'PartyName',
     'partyKhataNo',
     'gstNumber',
+    'gstConfig',
     'Address',
     'PartyMobile',
     'paymentConditionDays',
@@ -194,9 +195,24 @@ export class partyMasterDialogComponent implements OnInit {
       
       const defaultGstType = this.local_data.partyGstType || (this.local_data.gstNumber ? 'GST Party' : 'Non-GST Party');
       this.partyForm.controls['partyGstType'].setValue(defaultGstType)
+      this.partyForm.controls['gstTaxType'].setValue(this.local_data.gstTaxType || 'CGST_SGST');
+      this.partyForm.controls['cgstPercentage'].setValue(this.local_data.cgstPercentage ?? 0);
+      this.partyForm.controls['sgstPercentage'].setValue(this.local_data.sgstPercentage ?? 0);
+      this.partyForm.controls['igstPercentage'].setValue(this.local_data.igstPercentage ?? 0);
       this.partyForm.controls['deliveryAddress'].setValue(this.local_data.deliveryAddress || '')
       this.partyForm.controls['paymentConditionDays'].setValue(this.local_data.paymentConditionDays ?? 0)
     }
+
+    this.partyForm.get('gstTaxType')?.valueChanges.subscribe((taxType: string) => {
+      if (taxType === 'CGST_SGST') {
+        this.partyForm.patchValue({ igstPercentage: 0 }, { emitEvent: false });
+      } else if (taxType === 'IGST') {
+        this.partyForm.patchValue(
+          { cgstPercentage: 0, sgstPercentage: 0 },
+          { emitEvent: false }
+        );
+      }
+    });
   }
 
   buildForm() {
@@ -212,12 +228,30 @@ export class partyMasterDialogComponent implements OnInit {
       partyColorCode: [''],
       partyKhataNo: [''],
       partyGstType: ['Non-GST Party', Validators.required],
+      gstTaxType: ['CGST_SGST'],
+      cgstPercentage: [0, [Validators.min(0), Validators.max(100), Validators.pattern('^[0-9]+(\\.[0-9]{1,2})?$')]],
+      sgstPercentage: [0, [Validators.min(0), Validators.max(100), Validators.pattern('^[0-9]+(\\.[0-9]{1,2})?$')]],
+      igstPercentage: [0, [Validators.min(0), Validators.max(100), Validators.pattern('^[0-9]+(\\.[0-9]{1,2})?$')]],
       deliveryAddress: [''],
       paymentConditionDays: [0, [Validators.min(0), Validators.pattern('^[0-9]*$')]]
     })
   }
 
   doAction(): void {
+    const gstTaxType = this.partyForm?.value?.gstTaxType === 'IGST' ? 'IGST' : 'CGST_SGST';
+    const cgstPercentage =
+      gstTaxType === 'CGST_SGST'
+        ? Math.max(0, Number(this.partyForm?.value?.cgstPercentage) || 0)
+        : 0;
+    const sgstPercentage =
+      gstTaxType === 'CGST_SGST'
+        ? Math.max(0, Number(this.partyForm?.value?.sgstPercentage) || 0)
+        : 0;
+    const igstPercentage =
+      gstTaxType === 'IGST'
+        ? Math.max(0, Number(this.partyForm?.value?.igstPercentage) || 0)
+        : 0;
+
     const payload = {
       // id: this.local_data.id ? this.local_data.id : '',
       firstName: this.partyForm?.value?.firstName,
@@ -231,6 +265,10 @@ export class partyMasterDialogComponent implements OnInit {
       partyColorCode: this.partyForm?.value?.partyColorCode,
       partyKhataNo: this.partyForm?.value?.partyKhataNo,
       partyGstType: this.partyForm?.value?.partyGstType || 'Non-GST Party',
+      gstTaxType,
+      cgstPercentage,
+      sgstPercentage,
+      igstPercentage,
       deliveryAddress: this.partyForm?.value?.deliveryAddress || '',
       paymentConditionDays: Math.max(0, parseInt(this.partyForm?.value?.paymentConditionDays, 10) || 0),
     }

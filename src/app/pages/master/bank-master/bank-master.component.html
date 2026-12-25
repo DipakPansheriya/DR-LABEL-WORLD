@@ -1,0 +1,76 @@
+<mat-card class="cardWithShadow">
+  <mat-card-content class="p-24">
+    <div class="row align-items-center justify-content-between m-b-16">
+      <div class="col-md-5 col-sm-12">
+        <mat-form-field appearance="outline" class="w-100 hide-hint">
+          <mat-label>Search Bank</mat-label>
+          <input matInput placeholder="Search bank name..." (keyup)="applyFilter($any($event.target).value)" />
+          <mat-icon matSuffix><i-tabler name="search" class="icon-20"></i-tabler></mat-icon>
+        </mat-form-field>
+      </div>
+      <div class="col-md-4 col-sm-12 d-flex justify-content-end m-t-10 m-t-md-0">
+        <button mat-flat-button color="primary" (click)="openBankDialog('Add')">
+          <i-tabler name="plus" class="icon-18 m-r-6"></i-tabler>
+          Add Bank
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table mat-table [dataSource]="dataSource" class="w-100">
+        <ng-container matColumnDef="srNo">
+          <th mat-header-cell *matHeaderCellDef class="f-w-600">Sr.</th>
+          <td mat-cell *matCellDef="let element; let i = index">{{ i + 1 }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="bankName">
+          <th mat-header-cell *matHeaderCellDef class="f-w-600">Bank Name</th>
+          <td mat-cell *matCellDef="let element" class="f-w-600">{{ element.bankName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef class="f-w-600">Status</th>
+          <td mat-cell *matCellDef="let element">
+            <span
+              style="padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;"
+              [style.background]="element.isActive ? '#dcfce7' : '#f1f5f9'"
+              [style.color]="element.isActive ? '#166534' : '#64748b'"
+            >
+              {{ element.isActive ? 'Active' : 'Inactive' }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="action">
+          <th mat-header-cell *matHeaderCellDef class="f-w-600">Action</th>
+          <td mat-cell *matCellDef="let element">
+            <button mat-icon-button color="primary" (click)="openBankDialog('Edit', element)" matTooltip="Edit Bank">
+              <i-tabler name="edit" class="icon-18"></i-tabler>
+            </button>
+            <button
+              mat-icon-button
+              [color]="element.isActive ? 'accent' : 'primary'"
+              (click)="toggleStatus(element)"
+              [matTooltip]="element.isActive ? 'Deactivate Bank' : 'Activate Bank'"
+            >
+              <i-tabler [name]="element.isActive ? 'ban' : 'check'" class="icon-18"></i-tabler>
+            </button>
+            <button mat-icon-button color="warn" (click)="deleteBank(element)" matTooltip="Delete Bank">
+              <i-tabler name="trash" class="icon-18"></i-tabler>
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell text-center p-20" [attr.colspan]="displayedColumns.length">
+            No banks found. Click "Add Bank" to create one.
+          </td>
+        </tr>
+      </table>
+
+      <mat-paginator [pageSizeOptions]="[5, 10, 20]" showFirstLastButtons></mat-paginator>
+    </div>
+  </mat-card-content>
+</mat-card>
