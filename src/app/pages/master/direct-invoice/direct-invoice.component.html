@@ -10,10 +10,18 @@
           Create a GST or Without GST invoice directly without a quotation.
         </p>
       </div>
-      <button mat-stroked-button color="primary" type="button" routerLink="/master/invoicelist">
-        <i-tabler name="files" class="icon-18 m-r-6"></i-tabler>
-        View Invoice List
-      </button>
+      <div class="d-flex align-items-center gap-12 flex-wrap">
+        <span
+          class="f-w-600 f-s-13"
+          style="background: #eff6ff; color: #0b66e4; border: 1px solid #bfdbfe; padding: 6px 12px; border-radius: 6px;"
+        >
+          Next Invoice No: {{ nextInvoiceNoPreview }}
+        </span>
+        <button mat-stroked-button color="primary" type="button" routerLink="/master/invoicelist">
+          <i-tabler name="files" class="icon-18 m-r-6"></i-tabler>
+          View Invoice List
+        </button>
+      </div>
     </div>
 
     <form [formGroup]="invoiceForm" (keydown.enter)="$event.preventDefault()">
@@ -29,7 +37,7 @@
             <div class="col-md-4 col-sm-6" *ngIf="firmList.length > 1">
               <mat-form-field appearance="outline" class="w-100 m-b-12">
                 <mat-label>Select Firm</mat-label>
-                <mat-select formControlName="firmId" placeholder="Select Firm">
+                <mat-select formControlName="firmId" (selectionChange)="onFirmChange()" placeholder="Select Firm">
                   <mat-option [value]="f.id" *ngFor="let f of firmList">
                     {{ f.header }}
                   </mat-option>

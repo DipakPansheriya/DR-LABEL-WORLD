@@ -61,6 +61,10 @@
             {{ quotation.grandTotal | amount }}
           </span>
         </div>
+        <div class="summary-item" *ngIf="!existingInvoice">
+          <span class="item-label">Next Party Invoice No.</span>
+          <span class="item-value text-primary f-w-700">{{ nextInvoiceNoPreview }}</span>
+        </div>
       </div>
     </div>
 

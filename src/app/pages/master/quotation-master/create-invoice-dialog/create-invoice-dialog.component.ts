@@ -7,6 +7,7 @@ import { addDaysToDate } from 'src/app/models/payment-extension.model';
 import { Quotation } from 'src/app/models/quotation.model';
 import { roundAmount } from 'src/app/pipe/amount.pipe';
 import { FirebaseCollectionService } from 'src/app/services/firebase-collection.service';
+import { isPrimaryFirm } from 'src/app/constants/pdf.constants';
 import { InvoiceNumberService } from 'src/app/services/invoice-number.service';
 import { LedgerService } from 'src/app/services/ledger.service';
 
@@ -27,6 +28,7 @@ export class CreateInvoiceDialogComponent implements OnInit {
   isSubmitting = false;
   errorMessage = '';
   existingInvoice: any | null = null;
+  nextInvoiceNoPreview = '--';
 
   constructor(
     private fb: FormBuilder,
@@ -46,6 +48,14 @@ export class CreateInvoiceDialogComponent implements OnInit {
       poDate: [null],
       importantNote: [this.data?.quotation?.importantNote || ''],
     });
+
+    if (!this.existingInvoice && this.quotation?.partyId) {
+      this.invoiceNumberService
+        .previewNextInvoiceNoForParty(this.quotation.partyId)
+        .then((num) => {
+          this.nextInvoiceNoPreview = num;
+        });
+    }
   }
 
   get quotation(): Quotation {
@@ -105,6 +115,7 @@ export class CreateInvoiceDialogComponent implements OnInit {
       }
 
       const selectedFirmId = q.firmId || this.data?.firmDetails?.id || '';
+      const isPrimary = Boolean(this.data?.firmDetails?.isPrimary) || !q.firmId;
       const invoiceDate = new Date();
       const paymentConditionDays = Math.max(
         0,
@@ -225,8 +236,8 @@ export class CreateInvoiceDialogComponent implements OnInit {
       };
 
       const { invoiceId, invoiceNo, payload: savedPayload } =
-        await this.invoiceNumberService.createInvoiceWithSequence(
-          selectedFirmId,
+        await this.invoiceNumberService.createInvoiceWithPartySequence(
+          q.partyId || '',
           (generatedNo: string) => ({
             ...payload,
             invoiceNo: generatedNo,
