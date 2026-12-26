@@ -18,6 +18,7 @@ export class PartyMasterComponent implements AfterViewInit {
     'partyKhataNo',
     'gstNumber',
     'gstConfig',
+    'startingInvoiceNumber',
     'Address',
     'PartyMobile',
     'paymentConditionDays',
@@ -188,6 +189,7 @@ export class partyMasterDialogComponent implements OnInit {
       // this.partyForm.controls['partyGSTIN'].setValue(this.local_data.partyGSTIN)
       this.partyForm.controls['gstNumber'].setValue(this.local_data.gstNumber || '')
       this.partyForm.controls['chalanNoSeries'].setValue(this.local_data.chalanNoSeries)
+      this.partyForm.controls['startingInvoiceNumber'].setValue(this.local_data.startingInvoiceNumber ?? '')
       // this.partyForm.controls['partyPanNo'].setValue(this.local_data.partyPanNo)
       this.partyForm.controls['partyMobile'].setValue(this.local_data.partyMobile)
       // this.partyForm.controls['partyColorCode'].setValue(this.local_data.partyColorCode)
@@ -223,6 +225,12 @@ export class partyMasterDialogComponent implements OnInit {
       partyGSTIN: [''],
       gstNumber: [''],
       chalanNoSeries: [''],
+      startingInvoiceNumber: [
+        '',
+        this.action === 'Add'
+          ? [Validators.required, Validators.min(1), Validators.pattern('^[0-9]+$')]
+          : [Validators.min(1), Validators.pattern('^[0-9]+$')],
+      ],
       partyPanNo: [''],
       partyMobile: [''],
       partyColorCode: [''],
@@ -252,6 +260,12 @@ export class partyMasterDialogComponent implements OnInit {
         ? Math.max(0, Number(this.partyForm?.value?.igstPercentage) || 0)
         : 0;
 
+    const rawStartInv = this.partyForm?.value?.startingInvoiceNumber;
+    const parsedStartInv =
+      rawStartInv !== null && rawStartInv !== undefined && rawStartInv !== ''
+        ? Math.max(1, parseInt(rawStartInv, 10))
+        : null;
+
     const payload = {
       // id: this.local_data.id ? this.local_data.id : '',
       firstName: this.partyForm?.value?.firstName,
@@ -260,6 +274,7 @@ export class partyMasterDialogComponent implements OnInit {
       partyGSTIN: this.partyForm?.value?.partyGSTIN,
       gstNumber: this.partyForm?.value?.gstNumber || '',
       chalanNoSeries: this.partyForm?.value?.chalanNoSeries,
+      ...(parsedStartInv !== null ? { startingInvoiceNumber: parsedStartInv } : {}),
       partyPanNo: this.partyForm?.value?.partyPanNo,
       partyMobile: this.partyForm?.value?.partyMobile,
       partyColorCode: this.partyForm?.value?.partyColorCode,

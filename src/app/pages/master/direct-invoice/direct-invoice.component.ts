@@ -38,6 +38,7 @@ export class DirectInvoiceComponent implements OnInit {
   editingProductIndex: number | null = null;
 
   isSaving = false;
+  nextInvoiceNoPreview = '--';
 
   displayedColumns: string[] = [
     'srNo',
@@ -148,6 +149,14 @@ export class DirectInvoiceComponent implements OnInit {
       );
   }
 
+  async refreshNextInvoicePreview(): Promise<void> {
+    const partyId = this.invoiceForm?.get('partyId')?.value || '';
+    this.nextInvoiceNoPreview =
+      await this.invoiceNumberService.previewNextInvoiceNoForParty(partyId);
+  }
+
+  onFirmChange(): void {}
+
   filterPartyList(): void {
     const term = this.searchPartyTerm.toLowerCase();
     this.filteredPartyList = this.partyList.filter((p) =>
@@ -182,6 +191,7 @@ export class DirectInvoiceComponent implements OnInit {
     if (this.entryProduct && this.editingProductIndex === null) {
       this.updateEntryPriceForSelectedProduct();
     }
+    this.refreshNextInvoicePreview();
   }
 
   get partyGstTypeLabel(): string {
@@ -491,6 +501,7 @@ export class DirectInvoiceComponent implements OnInit {
     try {
       const v = this.invoiceForm.value;
       const selectedFirmId = v.firmId || this.selectedFirm?.id || '';
+      const isPrimary = !this.firmList.length || selectedFirmId === this.firmList[0]?.id;
       const invoiceDate: Date = v.invoiceDate
         ? new Date(v.invoiceDate)
         : new Date();
@@ -574,8 +585,8 @@ export class DirectInvoiceComponent implements OnInit {
       };
 
       const { invoiceId, invoiceNo, payload: savedPayload } =
-        await this.invoiceNumberService.createInvoiceWithSequence(
-          selectedFirmId,
+        await this.invoiceNumberService.createInvoiceWithPartySequence(
+          v.partyId,
           (generatedNo: string) => ({
             ...payload,
             invoiceNo: generatedNo,

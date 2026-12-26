@@ -53,11 +53,27 @@
         <mat-form-field appearance="outline" class="w-100 m-t-10">
           <mat-label>Chalan No Series</mat-label>
           <input type="text" matInput formControlName="chalanNoSeries" placeholder="Enter chalan no series">
-          <!-- <mat-hint
-            *ngIf="partyForm.get('chalanNoSeries')?.hasError('required') && partyForm.get('chalanNoSeries')?.touched"
+        </mat-form-field>
+      </div>
+      <div class="col-6">
+        <mat-form-field appearance="outline" class="w-100 m-t-10">
+          <mat-label>Starting Invoice Number {{ action === 'Add' ? '*' : '' }}</mat-label>
+          <input
+            type="number"
+            matInput
+            formControlName="startingInvoiceNumber"
+            placeholder="e.g. 123"
+            min="1"
+            step="1"
+          />
+          <mat-hint *ngIf="partyForm.get('startingInvoiceNumber')?.hasError('required') && partyForm.get('startingInvoiceNumber')?.touched"
             class="error-message error-color">
-            Chalan no series is required
-          </mat-hint> -->
+            Starting Invoice Number is required
+          </mat-hint>
+          <mat-hint *ngIf="(partyForm.get('startingInvoiceNumber')?.hasError('min') || partyForm.get('startingInvoiceNumber')?.hasError('pattern')) && partyForm.get('startingInvoiceNumber')?.touched"
+            class="error-message error-color">
+            Enter a valid positive integer (&ge; 1)
+          </mat-hint>
         </mat-form-field>
       </div>
       <!-- <div class="col-6" *ngIf="action !== 'Edit'">
